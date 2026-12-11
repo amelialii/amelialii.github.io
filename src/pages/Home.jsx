@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Typewriter } from 'react-simple-typewriter';
 import '../App.css'
 
@@ -6,22 +7,26 @@ import Experiences from '../sections/experiences/Experiences'
 import VerticalNav from '../components/VerticalNav'
 import Projects from '../sections/projects/Projects'
 import NotesGraph from '../sections/notes/NotesGraph'
+import Portrait from '../components/Portrait'
+import CatPet from '../components/CatPet'
 
-import portraitPic from '../assets/icons/portrait.svg'
 import linkedin from '../assets/icons/linkedin.svg'
 import github from '../assets/icons/github.svg'
 import email from '../assets/icons/email.svg'
 
 function Home() {
+  const portraitRef = useRef(null);
+
   return (
     <>
       <VerticalNav />
+      <CatPet anchorRef={portraitRef} />
       
       <div className="main-content" >
         <div className="introContainer" id="home">
 
           <div className="sec1">
-            <img src={portraitPic} className="portrait" alt="Amelia notion portrait pic" />
+            <Portrait alt="Amelia notion portrait pic" wrapRef={portraitRef} />
             <p className="name">Amelia Li</p>
             <p>CS & Informatics @ University of Washington</p>
             <div className="icons">
