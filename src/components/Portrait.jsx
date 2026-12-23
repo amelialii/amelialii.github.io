@@ -17,9 +17,8 @@ const MAX_DOWN = 2.4;
 // Most the head tilts toward the cursor, in degrees.
 const MAX_TILT = 4;
 
-const Portrait = ({ alt, wrapRef: outerRef }) => {
-  const innerRef = useRef(null);
-  const wrapRef = outerRef || innerRef;
+const Portrait = ({ alt }) => {
+  const wrapRef = useRef(null);
   const headRef = useRef(null);
   const lookRef = useRef(null);
   const [happy, setHappy] = useState(false);
@@ -79,7 +78,7 @@ const Portrait = ({ alt, wrapRef: outerRef }) => {
       document.documentElement.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('blur', onLeave);
     };
-  }, [wrapRef]);
+  }, []);
 
   return (
     <div
@@ -122,7 +121,6 @@ const Portrait = ({ alt, wrapRef: outerRef }) => {
 
 Portrait.propTypes = {
   alt: PropTypes.string.isRequired,
-  wrapRef: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.any })]),
 };
 
 export default Portrait;
