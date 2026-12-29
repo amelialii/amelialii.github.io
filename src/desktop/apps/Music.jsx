@@ -137,7 +137,7 @@ function Music() {
             <div>
               <h1>{musicTitle}</h1>
               <p className="music-owner">Amelia Li</p>
-              <p className="music-note">{tracks.length} songs, 30-second previews</p>
+              <p className="music-note">{tracks.length} songs</p>
               <div className="music-actions">
                 <button type="button" onClick={() => player.play(0)}><Glyph name="play" />Play</button>
                 <button type="button" onClick={player.startShuffled}><Glyph name="shuffle" />Shuffle</button>
