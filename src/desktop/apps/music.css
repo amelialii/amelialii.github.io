@@ -198,7 +198,7 @@
   list-style: none;
 }
 
-.music-list li:nth-child(odd) button { background-color: #f6f6f8; }
+.music-list :where(li:nth-child(odd)) button { background-color: #f6f6f8; }
 
 .music-list button {
   display: grid;
@@ -213,8 +213,8 @@
 
 .music-list button:hover { background-color: #ececf0; }
 
-.music-list .is-current,
-.music-list .is-current:hover {
+.music-list button.is-current,
+.music-list button.is-current:hover {
   background-color: var(--pink);
   color: #fff;
 }

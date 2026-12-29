@@ -2,11 +2,32 @@ export const musicTitle = 'Songs I rly like ..';
 
 export const tracks = [
   {
-    title: 'Payphone',
-    artist: 'Maroon 5 (feat. Wiz Khalifa)',
-    color: 'sand',
-    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/8a/a6/b0/8aa6b03c-44c9-0b41-b9b2-7e8d5bb32f70/12UMGIM20010.rgb.jpg/600x600bb.jpg',
-    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/89/dd/a0/89dda0e8-e390-5ca5-250c-0422dcbaf478/mzaf_849621504723026263.plus.aac.p.m4a',
+    title: 'All I Wanna Do',
+    artist: 'Jay Park',
+    color: 'taupe',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c9/98/8e/c9988e81-4b47-969d-eb3f-7dbf10926875/8809380634810_Cover.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/b2/d8/3f/b2d83fc1-513d-8a39-783f-27da1218d6cc/mzaf_8437409319995820215.plus.aac.p.m4a',
+  },
+  {
+    title: 'Gameboy',
+    artist: 'KATSEYE',
+    color: 'mocha',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ad/92/ca/ad92ca90-90f5-eb46-7a56-e7b6b88584f7/25UMGIM37394.rgb.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/85/bb/ed/85bbed7f-95e2-e34b-5310-374142215d0d/mzaf_5503929957954774414.plus.aac.p.m4a',
+  },
+  {
+    title: 'GANADARA',
+    artist: 'Jay Park (feat. IU)',
+    color: 'oat',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/73/fb/31/73fb31ac-1ca6-643d-3bef-44832b988fbf/cover_KM0014893_1.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e3/c4/de/e3c4dea7-f39f-1158-ef57-30560e9d9d24/mzaf_8483793774492569197.plus.aac.p.m4a',
+  },
+  {
+    title: 'Honeymoon Avenue',
+    artist: 'Ariana Grande',
+    color: 'cream',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/3c/1a/56/3c1a56d0-a5a2-f075-df0e-abe03d863a40/23UMGIM99780.rgb.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4c/39/7f/4c397f48-f2bc-cdf4-4259-e076bac94a4e/mzaf_15447814086091055756.plus.aac.p.m4a',
   },
   {
     title: "I Ain't Worried",
@@ -16,13 +37,6 @@ export const tracks = [
     src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1e/a1/3d/1ea13da1-8ac6-e603-ec6f-3f6d5b89f8f3/mzaf_8445589109258687921.plus.aac.p.m4a',
   },
   {
-    title: 'All I Wanna Do',
-    artist: 'Jay Park',
-    color: 'taupe',
-    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c9/98/8e/c9988e81-4b47-969d-eb3f-7dbf10926875/8809380634810_Cover.jpg/600x600bb.jpg',
-    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/b2/d8/3f/b2d83fc1-513d-8a39-783f-27da1218d6cc/mzaf_8437409319995820215.plus.aac.p.m4a',
-  },
-  {
     title: 'Mommae',
     artist: 'Jay Park (feat. Ugly Duck)',
     color: 'oat',
@@ -30,11 +44,25 @@ export const tracks = [
     src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/b9/56/cd/b956cdb5-9ca6-0de8-d2bc-21fb954d9d86/mzaf_17910746627325504017.plus.aac.p.m4a',
   },
   {
-    title: 'Gameboy',
-    artist: 'KATSEYE',
-    color: 'mocha',
-    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ad/92/ca/ad92ca90-90f5-eb46-7a56-e7b6b88584f7/25UMGIM37394.rgb.jpg/600x600bb.jpg',
-    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/85/bb/ed/85bbed7f-95e2-e34b-5310-374142215d0d/mzaf_5503929957954774414.plus.aac.p.m4a',
+    title: 'Payphone',
+    artist: 'Maroon 5 (feat. Wiz Khalifa)',
+    color: 'sand',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/8a/a6/b0/8aa6b03c-44c9-0b41-b9b2-7e8d5bb32f70/12UMGIM20010.rgb.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/89/dd/a0/89dda0e8-e390-5ca5-250c-0422dcbaf478/mzaf_849621504723026263.plus.aac.p.m4a',
+  },
+  {
+    title: 'Promise',
+    artist: 'HARIKIRI (feat. Jay Park & Masiwei)',
+    color: 'stone',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/30/82/0e/30820ee0-3057-0f21-8942-22a57396c5dc/cover.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/17/17/15/171715c5-c928-8ef6-bb85-47bb1a8b8ce9/mzaf_9755270989868984647.plus.aac.p.m4a',
+  },
+  {
+    title: 'Taxi Blurr',
+    artist: 'Jay Park (feat. NATTY)',
+    color: 'fog',
+    cover: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a2/9c/24/a29c24d2-5020-7565-9404-63345f73db2c/cover_KM0019914_1.jpg/600x600bb.jpg',
+    src: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5f/81/c3/5f81c3ee-fc5a-28c1-de32-dd763956a601/mzaf_16829170784548389896.plus.aac.p.m4a',
   },
   {
     title: '那天下雨了',
