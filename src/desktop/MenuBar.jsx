@@ -3,10 +3,9 @@ import PropTypes from 'prop-types';
 import catIcon from './icons/cat.svg';
 import batteryIcon from './icons/status-battery.svg';
 import controlsIcon from './icons/status-controls.svg';
-import searchIcon from './icons/status-search.svg';
 import wifiIcon from './icons/status-wifi.svg';
 
-const STATUS_ICONS = [batteryIcon, wifiIcon, searchIcon, controlsIcon];
+const STATUS_ICONS = [batteryIcon, wifiIcon, controlsIcon];
 
 function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());

@@ -3,7 +3,7 @@
   --ink: #1d1d1f;
   --ink-soft: #6e6e73;
   --line: rgba(0, 0, 0, .1);
-  --menu-bar: 32px;
+  --menu-bar: 33px;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -59,10 +59,10 @@
   display: flex;
   justify-content: space-between;
   height: var(--menu-bar);
-  padding: 0 14px 0 10px;
+  padding: 0 21px 0 10px;
   background-color: rgba(58, 40, 104, .34);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -80,10 +80,18 @@
   display: flex;
   align-items: center;
   height: 100%;
-  padding: 0 11px;
+  padding: 0 10px;
   border-radius: 6px;
   white-space: nowrap;
 }
+
+.mac-menu-title.is-cat {
+  justify-content: center;
+  width: 33px;
+  padding: 0;
+}
+
+.mac-menu-title.is-cat img { width: 17px; }
 
 .mac-menu-title.is-app { font-weight: 700; }
 
@@ -101,7 +109,7 @@
   backdrop-filter: blur(34px) saturate(1.6);
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), 0 12px 34px rgba(20, 10, 50, .32);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -141,12 +149,14 @@
 .mac-status {
   display: flex;
   align-items: center;
-  gap: 17px;
+  gap: 24px;
 }
+
+.mac-status img:first-child { margin-right: -5px; }
 
 .mac-status time {
   display: flex;
-  gap: 11px;
+  gap: 8px;
 }
 
 .mac-space {

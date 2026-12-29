@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 300;
-const MENU_BAR_HEIGHT = 32;
+const MENU_BAR_HEIGHT = 33;
 
 function followPointer(event, onMove) {
   const { currentTarget, pointerId, clientX, clientY } = event;
