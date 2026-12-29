@@ -62,10 +62,29 @@
 }
 
 .photos-empty h2 {
-  margin: 8px 0 2px;
+  margin: 8px 0 14px;
   color: var(--ink);
   font-size: 19px;
 }
+
+.photos-empty a {
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: #0a7cff;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.photos-empty a:hover { background: #0069de; }
+
+.photos-more {
+  margin-left: auto;
+  color: #0067dd;
+  text-decoration: none;
+}
+
+.photos-more:hover { text-decoration: underline; }
 
 .photos-scroll {
   flex: 1;

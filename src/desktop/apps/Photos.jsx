@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { VSCO_GALLERY } from '../../links';
 import Glyph from '../glyphs';
 import './photos.css';
 
@@ -84,12 +85,15 @@ function Photos() {
               <p>{selected === null ? `${PHOTOS.length} photos` : `${selected + 1} of ${PHOTOS.length}`}</p>
             )}
           </div>
+          {PHOTOS.length > 0 && (
+            <a className="photos-more" href={VSCO_GALLERY} target="_blank" rel="noreferrer">See more on VSCO</a>
+          )}
         </header>
         {PHOTOS.length === 0 && (
           <div className="photos-empty">
             <Glyph name="photos" />
-            <h2>No Photos Yet</h2>
-            <p>Amelia is still picking favorites.</p>
+            <h2>My photos live on VSCO</h2>
+            <a href={VSCO_GALLERY} target="_blank" rel="noreferrer">Open my gallery</a>
           </div>
         )}
         {PHOTOS.length > 0 && selected === null && (
