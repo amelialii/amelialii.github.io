@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 const SPACE = 'amelial9/milybot';
 const GREETING = "hi, i'm Milly! ask me anything about Amelia.";
 const NO_ANSWER = "hmm, i couldn't come up with a reply just then. mind trying again?";
-const UNREACHABLE = "sorry, couldn't reach me just now. i might've been asleep; give it a few seconds and try again.";
+const UNREACHABLE = "sorry, you couldn't reach me just now. i might've been asleep. give it a few seconds and try again.";
 
 const withCurrentName = (text) => text.replace(/\bMily\b/g, 'Milly');
 

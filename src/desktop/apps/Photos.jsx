@@ -92,7 +92,7 @@ function Photos() {
         {PHOTOS.length === 0 && (
           <div className="photos-empty">
             <Glyph name="photos" />
-            <h2>My photos live on VSCO</h2>
+            <h2>My photos are on VSCO</h2>
             <a href={VSCO_GALLERY} target="_blank" rel="noreferrer">Open my gallery</a>
           </div>
         )}
