@@ -62,7 +62,7 @@ const VerticalNav = () => {
       </div>
 
       <div className={`nav-links ${isMenuOpen ? 'nav-links-open' : ''}`}>
-        <Link to="/" className="nav-link" onClick={() => setIsMenuOpen(false)}>Home</Link>
+        <Link to="/" reloadDocument className="nav-link" onClick={() => setIsMenuOpen(false)}>Home</Link>
         <Link to="/fun" className="nav-link" onClick={() => setIsMenuOpen(false)}>Fun !</Link>
         <a href="https://notes.ameliali.com/" target="_blank" className="nav-link" onClick={() => setIsMenuOpen(false)}>Notes</a>
         <a href="https://linktr.ee/amelialii" target="_blank" className="nav-link" onClick={() => setIsMenuOpen(false)}>LINKTR.EE</a>

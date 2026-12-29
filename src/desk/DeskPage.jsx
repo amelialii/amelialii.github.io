@@ -76,7 +76,7 @@ export default function DeskPage() {
 
   const isDesktop = stage === 'desktop' || stage === 'desktop-only';
   return (
-    <div className={`desk is-${stage}`}>
+    <div className={`desk is-${stage}`} style={{ '--desktop-fade': `${FADE_MS}ms` }}>
       <h1 className="desk-title">Amelia Li</h1>
       <div className="desk-scene" ref={containerRef} aria-hidden="true" />
       <CatLink ref={catsRef} className="desk-cats" />

@@ -53,7 +53,7 @@
   pointer-events: none;
 }
 
-.desk .mac { transition: opacity .3s; }
+.desk .mac { transition: opacity var(--desktop-fade); }
 
 .desk-cats { visibility: hidden; }
 

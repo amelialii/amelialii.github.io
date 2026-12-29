@@ -7,6 +7,8 @@ import {
 const CUP_HEIGHT = 1.32;
 const BASE_RADIUS = 0.33;
 const RIM_RADIUS = 0.47;
+const WALL_SLOPE = (RIM_RADIUS - BASE_RADIUS) / CUP_HEIGHT;
+const TEA_GAP = 0.007;
 const TEA_BOTTOM = 0.035;
 const TEA_TOP = 1.15;
 const CUBE_COUNT = 74;
@@ -16,7 +18,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 const ORDER = { tea: 1, jelly: 2, teaMask: 2.2, ice: 2.5, cup: 3, lid: 4 };
 
-const cupRadius = (y) => BASE_RADIUS + ((RIM_RADIUS - BASE_RADIUS) * y) / CUP_HEIGHT;
+const cupRadius = (y) => BASE_RADIUS + WALL_SLOPE * y;
 
 function teaSideTexture(random) {
   const swirls = document.createElement('canvas');
@@ -130,7 +132,7 @@ function jellyMaterial() {
         varying vec3 vCamera;`)
       .replace('#include <opaque_fragment>', `
         vec3 toCamera = normalize(vCamera - vInCup);
-        float teaRadius = .323 + .106 * vInCup.y;
+        float teaRadius = ${(BASE_RADIUS - TEA_GAP).toFixed(4)} + ${WALL_SLOPE.toFixed(4)} * vInCup.y;
         float qa = dot(toCamera.xz, toCamera.xz);
         float qb = dot(vInCup.xz, toCamera.xz);
         float qc = dot(vInCup.xz, vInCup.xz) - teaRadius * teaRadius;
@@ -158,7 +160,7 @@ function createJelly(random) {
 function createTea(random) {
   const layered = { transparent: true, depthWrite: false };
   const tea = mesh(
-    new THREE.CylinderGeometry(cupRadius(TEA_TOP) - 0.007, cupRadius(TEA_BOTTOM) - 0.007, TEA_TOP - TEA_BOTTOM, 96),
+    new THREE.CylinderGeometry(cupRadius(TEA_TOP) - TEA_GAP, cupRadius(TEA_BOTTOM) - TEA_GAP, TEA_TOP - TEA_BOTTOM, 96),
     [
       standard({ map: teaSideTexture(random), roughness: 0.6, ...layered }),
       physical({ map: teaTopTexture(random), roughness: 0.3, clearcoat: 0.5, ...layered }),
