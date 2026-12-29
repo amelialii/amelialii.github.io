@@ -1,0 +1,6 @@
+:root { --desk-background: #f6f4ef; }
+
+body {
+  margin: 0;
+  background: var(--desk-background);
+}

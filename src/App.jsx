@@ -1,22 +1,16 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import './App.css'
+import HomePage from './HomePage';
 
-import Home from './pages/Home'
-import Research from './pages/Research'
-import Fun from './pages/Fun'
-import Archive from './pages/Archive'
-import MusicArchive from './pages/MusicArchive'
+const OldSite = lazy(() => import('./pages/OldSite'));
 
-function App() {
+export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/research" element={<Research />} />
-      <Route path="/fun" element={<Fun />} />
-      <Route path="/archive" element={<Archive />} />
-      <Route path="/archive/music" element={<MusicArchive />} />
-    </Routes>
-  )
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="*" element={<OldSite />} />
+      </Routes>
+    </Suspense>
+  );
 }
-
-export default App

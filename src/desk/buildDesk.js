@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import wallpaperUrl from '../desktop/wallpaper.webp';
+import studioUrl from './assets/studio.hdr?url';
+import { createBoba } from './boba.js';
+import { createCats } from './cats';
+import { createMacbook } from './macbook.js';
+import { createMug } from './mug.js';
+
+const BACKGROUND = '#f6f4ef';
+
+function createSun() {
+  const sun = new THREE.DirectionalLight('#fff3e2', 2.2);
+  sun.position.set(-5, 8, 5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 9;
+  sun.shadow.blurSamples = 20;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, far: 40 });
+  return sun;
+}
+
+function createFloor() {
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.ShadowMaterial({ opacity: 0.26, color: '#3a2c20', depthWrite: false }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.renderOrder = -1;
+  floor.receiveShadow = true;
+  return floor;
+}
+
+function place(object, { x, z, turn = 0, scale = 1 }) {
+  object.position.set(x, 0, z);
+  object.rotation.y = turn;
+  object.scale.setScalar(scale);
+  return object;
+}
+
+export function createRenderer() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  return renderer;
+}
+
+export async function buildDesk(renderer, arrangement) {
+  const [studio, wallpaper] = await Promise.all([
+    new RGBELoader().loadAsync(studioUrl),
+    new THREE.TextureLoader().loadAsync(wallpaperUrl),
+  ]);
+  wallpaper.colorSpace = THREE.SRGBColorSpace;
+  wallpaper.anisotropy = 16;
+
+  const lightProbe = new THREE.PMREMGenerator(renderer);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(BACKGROUND);
+  scene.environment = lightProbe.fromEquirectangular(studio).texture;
+  studio.dispose();
+  lightProbe.dispose();
+
+  const macbook = createMacbook(wallpaper);
+  const cats = createCats();
+  scene.add(
+    createFloor(),
+    createSun(),
+    place(macbook.group, arrangement.laptop),
+    place(createMug(), arrangement.mug),
+    place(createBoba(), arrangement.boba),
+    place(cats.group, arrangement.cats),
+  );
+  return { scene, macbook, cats };
+}
+
+export function disposeDesk(scene) {
+  const textures = new Set([scene.environment]);
+  scene.traverse((object) => {
+    object.geometry?.dispose();
+    for (const material of [object.material ?? []].flat()) {
+      Object.values(material).filter((value) => value?.isTexture).forEach((texture) => textures.add(texture));
+      material.dispose();
+    }
+    if (object.isInstancedMesh || object.isLight) object.dispose();
+  });
+  textures.forEach((texture) => texture.dispose());
+}
