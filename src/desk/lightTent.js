@@ -14,8 +14,8 @@ const sideLights = `
   }
 `;
 
-// The mug and straw reflect this photo tent instead of the room. Its tall side
-// lights draw long highlights, and its dim back wall keeps the coffee rich.
+// The mug reflects this photo tent instead of the room. Its tall side lights
+// draw long highlights, and its dim back wall keeps the coffee rich.
 export function createLightTent(generator) {
   const tent = new THREE.Mesh(
     new THREE.SphereGeometry(10, 64, 32),

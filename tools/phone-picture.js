@@ -2,9 +2,17 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import * as THREE from 'three';
-import { TALL } from '/src/desk/arrangements.js';
 import { buildDesk, createRenderer } from '/src/desk/buildDesk.js';
 import Desktop from '/src/desktop/Desktop.jsx';
+import bobaUrl from './boba-phone.webp';
+
+const TALL = {
+  laptop: { x: 0, z: -0.6 },
+  mug: { x: 1.47, z: 2.35, turn: -0.5 },
+  boba: { x: 0.52, z: 1.75, picture: bobaUrl },
+  cats: { x: -1.3, z: 2.05, turn: 0.1, scale: 0.74 },
+  camera: { from: [0.12, 6.35, 12.9], to: [0.12, 0.62, 0.7] },
+};
 
 const WIDTH = 1200;
 const HEIGHT = 1000;
