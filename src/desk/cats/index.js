@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createCat } from './cat.js';
 
-const SPACING = 0.6;
+const SPACING = 0.69;
 const TURN_IN = 0.1;
 const BLINK_EVERY = 4.3;
 const BLINK_LENGTH = 0.22;
@@ -13,8 +13,12 @@ function breathe(cat, breath) {
 
 export function createCats() {
   const group = new THREE.Group();
-  const awake = createCat({ coat: 'tuxedo', side: -1, asleep: false, headAt: [0, 0.84, 0.5] });
-  const sleeping = createCat({ coat: 'ginger', side: 1, asleep: true, headAt: [-0.1, 0.7, 0.56] });
+  const awake = createCat({
+    coat: 'tuxedo', side: -1, asleep: false, headAt: [0, 0.43, 0.52], tail: 'up',
+  });
+  const sleeping = createCat({
+    coat: 'ginger', side: 1, asleep: true, headAt: [-0.03, 0.42, 0.5], tail: 'curl',
+  });
   awake.group.position.x = -SPACING;
   awake.group.rotation.y = TURN_IN;
   sleeping.group.position.x = SPACING;
@@ -29,8 +33,8 @@ export function createCats() {
     breathe(awake, Math.sin(seconds * 1.9));
     breathe(sleeping, Math.sin(seconds * 1.3 + 0.9));
 
-    awake.head.rotation.set(pointer.y * 0.08, 0.02 + pointer.x * 0.16, -0.09 - nuzzle * 0.09);
-    sleeping.head.rotation.set(0.12, -0.02, 0.3 + nuzzle * 0.05);
+    awake.head.rotation.set(pointer.y * 0.05, 0.02 + pointer.x * 0.14, -0.04 - nuzzle * 0.05);
+    sleeping.head.rotation.set(0.04, -0.04, 0.1 + nuzzle * 0.04);
 
     awake.tail.rotation.y = Math.sin(seconds * 1.1) * 0.07 + Math.max(0, Math.sin(seconds * 0.9)) ** 10 * 0.2;
     sleeping.tail.rotation.y = Math.sin(seconds * 1.1 + 2) * 0.07

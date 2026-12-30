@@ -10,7 +10,7 @@ const PIXEL_RATIOS = [2, 1.5, 1.1];
 const SLOW_FRAME_MS = 26;
 const SAMPLE_FRAMES = 45;
 
-const CATS_BOX = new THREE.Box3(new THREE.Vector3(-1.25, 0, -0.5), new THREE.Vector3(1.25, 1.42, 0.9));
+const CATS_BOX = new THREE.Box3(new THREE.Vector3(-1.3, 0, -0.4), new THREE.Vector3(1.3, 1.25, 1.15));
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 

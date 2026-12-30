@@ -1,69 +1,97 @@
 import * as THREE from 'three';
-import { physical } from '../kit.js';
-import { createFurry, FUR_LENGTH } from './fur.js';
-import { blend, capsule, clamp01, ellipsoid, mix, ramp, sculptGeometry } from './sculpt.js';
+import { canvasTexture, contactShadow, physical, verticalGradient } from '../kit.js';
+import { blend, capsule, ellipsoid, mix, ramp, sculptGeometry } from './sculpt.js';
+import { createVelvet, glslColor } from './velvet.js';
 
 const BODY_CELL = 0.022;
-const HEAD_CELL = 0.0165;
-const HEAD_SCALE = 1.04;
-const EYE_SCALE = 0.88;
-const TAIL_RADIUS = 0.1;
+const HEAD_CELL = 0.0125;
+const TAIL_RADIUS = 0.125;
 const TAIL_SEGMENTS = 32;
-const LID_OPEN = -1.05;
+const EYE_RADIUS = 0.175;
+const EYE_SUNK = 0.138;
+const LID_OPEN = -0.75;
+const SKULL = [0.56, 0.42, 0.45];
+const EAR = { from: [0.29, 0.18], to: [0.5, 0.78], radius: 0.31, tipRadius: 0.055 };
+const SCOOP = { from: [0.32, 0.3], to: [0.475, 0.7], radius: 0.2, tipRadius: 0.028 };
+const MUZZLE = { y: -0.26, width: 0.33, height: 0.17 };
 
 const COATS = {
-  tuxedo: { stripes: 0, base: '#1b1817', dark: '#121010', white: '#fbf6ee', ear: '#d99c94', nose: '#e2928c', eye: '#8fae4e' },
-  ginger: { stripes: 0.3, base: '#e08b38', dark: '#c4712a', white: '#fffaf1', ear: '#f3b7a8', nose: '#ea9a8e', eye: '#7f9c86' },
+  tuxedo: { base: '#151312', white: '#fbf7f0', ear: '#e8a3a0', nose: '#e8a09b', eye: '#d3dc4a', eyeRim: '#97a82c' },
+  ginger: { base: '#dd7f2a', white: '#fffaf2', ear: '#f6b9ad', nose: '#ee9f94', eye: '#e6c043', eyeRim: '#b98a26' },
 };
 
-const from = new THREE.Color();
-const to = new THREE.Color();
-const dye = (a, b, amount) => `#${from.set(a).lerp(to.set(b), clamp01(amount)).getHexString()}`;
+const TAILS = {
+  up: [[0.3, 0.22, -1.2], [0.66, 0.26, -1.34], [0.86, 0.62, -1.3], [0.84, 1.02, -1.18]],
+  curl: [[0.35, 0.15, -1.15], [0.66, 0.14, -0.85], [0.7, 0.13, -0.3], [0.6, 0.13, 0.15]],
+};
+
+const NO_WHITE = '#000000';
+const shade = new THREE.Color();
+
+const carve = (solid, hole, softness) => {
+  const overlap = Math.max(softness - Math.abs(solid + hole), 0) / softness;
+  return Math.max(solid, -hole) + overlap * overlap * softness * 0.25;
+};
+
+const cone = (side, { from, to, radius, tipRadius }) => (
+  capsule([side * from[0], from[1], 0], [side * to[0], to[1], 0], radius, tipRadius)
+);
 
 const ear = (side) => {
-  const cone = capsule([side * 0.28, 0.24, 0], [side * 0.37, 0.56, 0], 0.205, 0.055);
-  return (x, y, z) => cone(x, y, (z - 0.02) * 1.9) * 0.62;
+  const shell = cone(side, EAR);
+  const scoop = cone(side, SCOOP);
+  return (x, y, z) => carve(shell(x, y, (z + 0.04) * 2.4) * 0.45, scoop(x, y, (z - 0.058) * 1.5) * 0.6, 0.035);
 };
 
+const glsl = (values) => `vec${values.length}(${values.map((value) => value.toFixed(4)).join(', ')})`;
+
+const faceMarkings = (earLining) => `
+  vec2 halfFace = vec2(abs(vSkin.x), vSkin.y);
+  vec2 earAxis = ${glsl(SCOOP.to.map((value, axis) => value - SCOOP.from[axis]))};
+  float alongEar = clamp(dot(halfFace - ${glsl(SCOOP.from)}, earAxis) / dot(earAxis, earAxis), 0., 1.);
+  float lining = length(halfFace - ${glsl(SCOOP.from)} - earAxis * alongEar)
+    - mix(${(SCOOP.radius * 0.86).toFixed(4)}, ${(SCOOP.tipRadius * 0.6).toFixed(4)}, alongEar);
+  float aboveSkull = length(vSkin / ${glsl(SKULL)}) - 1.;
+  coat = mix(coat, ${glslColor(earLining)},
+    (1. - smoothstep(-.035, .005, lining)) * smoothstep(-.1, -.07, vSkin.z) * (1. - smoothstep(.04, .09, vSkin.z))
+      * smoothstep(.03, .12, aboveSkull));
+  float blazeWidth = .03 + .2 * (1. - smoothstep(-.16, 0., vSkin.y));
+  float blaze = (1. - smoothstep(-.012, .012, halfFace.x - blazeWidth)) * (1. - smoothstep(.2, .34, vSkin.y));
+  float muzzle = 1. - smoothstep(.94, 1.06, length(
+    vec2(vSkin.x / ${MUZZLE.width.toFixed(4)}, (vSkin.y - ${MUZZLE.y.toFixed(4)}) / ${MUZZLE.height.toFixed(4)})
+  ));
+  whiteness = max(blaze, muzzle) * smoothstep(0., .16, vSkin.z);`;
+
 const headShape = blend([
-  [ellipsoid(0, 0, 0, 0.52, 0.45, 0.46), 0.01],
-  [ellipsoid(0.2, -0.12, 0.1, 0.27, 0.22, 0.28), 0.15],
-  [ellipsoid(-0.2, -0.12, 0.1, 0.27, 0.22, 0.28), 0.15],
-  [ellipsoid(0.075, -0.14, 0.4, 0.115, 0.085, 0.1), 0.1],
-  [ellipsoid(-0.075, -0.14, 0.4, 0.115, 0.085, 0.1), 0.1],
-  [ear(1), 0.07],
-  [ear(-1), 0.07],
+  [ellipsoid(0, 0, 0, ...SKULL), 0.01],
+  [ellipsoid(0.25, -0.11, 0.06, 0.33, 0.29, 0.36), 0.22],
+  [ellipsoid(-0.25, -0.11, 0.06, 0.33, 0.29, 0.36), 0.22],
+  [ellipsoid(0, -0.15, 0.33, 0.2, 0.13, 0.15), 0.16],
+  [ear(1), 0.05],
+  [ear(-1), 0.05],
 ]);
 
 const bodyShape = blend([
-  [ellipsoid(0, 0.4, -0.1, 0.5, 0.42, 0.7), 0.01],
-  [ellipsoid(0, 0.42, 0.35, 0.4, 0.36, 0.36), 0.2],
-  [ellipsoid(0.33, 0.28, -0.42, 0.25, 0.27, 0.3), 0.15],
-  [ellipsoid(-0.33, 0.28, -0.42, 0.25, 0.27, 0.3), 0.15],
-  [ellipsoid(0.17, 0.09, 0.62, 0.13, 0.1, 0.17), 0.07],
-  [ellipsoid(-0.17, 0.09, 0.62, 0.13, 0.1, 0.17), 0.07],
+  [ellipsoid(0, 0.42, -0.3, 0.55, 0.45, 0.8), 0.01],
+  [ellipsoid(0, 0.5, -0.82, 0.6, 0.5, 0.52), 0.25],
+  [capsule([0.37, 0.12, 0.3], [0.39, 0.105, 1.02], 0.14, 0.125), 0.12],
+  [capsule([-0.37, 0.12, 0.3], [-0.39, 0.105, 1.02], 0.14, 0.125), 0.12],
 ], 0.004);
 
-const paintHead = (coat) => (x, y, z) => {
-  const ax = Math.abs(x);
-  let color = coat.base;
-  if (z > -0.3 && y > 0.12) {
-    color = dye(color, coat.dark, ramp(0.2, 0.9, Math.cos(ax * 38)) * ramp(0.14, 0.24, y) * ramp(0.3, 0.22, ax) * coat.stripes);
-  }
-  if (z < 0.3) color = dye(color, coat.dark, ramp(0.2, 0.9, Math.sin(z * 22 + 1)) * coat.stripes);
-  const innerEar = ramp(0.035, 0.01, Math.abs(ax - 0.3 - (y - 0.42) * 0.16) - 0.085 * clamp01((0.66 - y) / 0.28))
-    * ramp(0.36, 0.44, y) * ramp(0, 0.05, z);
-  const blazeWidth = 0.035 + 0.2 * ramp(0.13, -0.12, y);
-  const blaze = ramp(0.02, -0.02, ax - blazeWidth) * ramp(0.36, 0.26, y) * ramp(0.05, 0.2, z);
-  const jaw = ramp(-0.12, -0.2, y - ax * 0.12) * ramp(-0.1, 0.1, z);
-  return dye(dye(color, coat.ear, innerEar), coat.white, Math.max(blaze, jaw));
+const paintPaws = (x, y, z) => `#${shade.setScalar(ramp(0.62, 0.74, z) * ramp(0.36, 0.28, y)).getHexString()}`;
+
+const once = (create) => {
+  let result;
+  return () => (result ??= create());
 };
 
-const paintBody = (coat) => (x, y, z) => {
-  const stripes = dye(coat.base, coat.dark, ramp(0.1, 0.9, Math.sin(z * 17 + Math.abs(x) * 3)) * coat.stripes);
-  const chest = ramp(0.36, 0.5, z) * ramp(0.62, 0.4, y + Math.abs(x) * 0.5);
-  return dye(stripes, coat.white, Math.max(chest, ramp(0.5, 0.56, z)));
-};
+const headGeometry = once(() => sculptGeometry(headShape, {
+  min: [-0.7, -0.48, -0.56], max: [0.7, 0.9, 0.6], cell: HEAD_CELL, paint: () => NO_WHITE,
+}));
+
+const bodyGeometry = once(() => sculptGeometry(bodyShape, {
+  min: [-0.72, -0.02, -1.42], max: [0.72, 1.06, 1.2], cell: BODY_CELL, paint: paintPaws,
+}));
 
 function onFace(x, y) {
   let z = 1;
@@ -77,57 +105,56 @@ function onFace(x, y) {
 
 const lift = (point, amount) => point.setZ(point.z + amount);
 const strand = (points, radius, material) => new THREE.Mesh(
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, radius, 8), material,
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, radius, 8), material,
 );
-const ball = (radius, material, ...arc) => new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 28, ...arc), material);
+const ball = (radius, material, ...arc) => new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 32, ...arc), material);
 
 function createOpenEye(side, coat) {
   const eye = new THREE.Group();
-  const pupilAndIris = new THREE.Group();
+  const gaze = new THREE.Group();
   const cap = (angle) => [0, Math.PI * 2, 0, angle];
-  const iris = ball(0.1195, physical({ color: coat.eye, roughness: 0.35 }), ...cap(1.02));
-  const pupil = ball(0.121, physical({ color: '#120c0a', roughness: 0.3 }), ...cap(0.68));
+  const flat = (options) => new THREE.MeshBasicMaterial({ toneMapped: false, ...options });
+  const irisColors = canvasTexture(4, 64, (context, w, h) => {
+    context.fillStyle = verticalGradient(context, h, [[0, coat.eye], [0.5, coat.eye], [0.82, coat.eyeRim]]);
+    context.fillRect(0, 0, w, h);
+  });
+  const iris = ball(EYE_RADIUS + 0.0015, flat({ map: irisColors }), ...cap(0.8));
+  const pupil = ball(EYE_RADIUS + 0.003, flat({ color: '#0c0909' }), ...cap(0.37));
   iris.rotation.x = Math.PI / 2;
   pupil.rotation.x = Math.PI / 2;
-  pupilAndIris.add(iris, pupil);
-  const white = new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false });
-  const sparkle = ball(0.026, white);
-  sparkle.position.set(-0.035, 0.05, 0.108);
-  const smallSparkle = ball(0.013, white);
-  smallSparkle.position.set(0.04, -0.035, 0.11);
+  gaze.add(iris, pupil);
+  const sparkle = ball(0.02, flat({ color: '#fff' }));
+  sparkle.position.set(-0.038, 0.042, EYE_RADIUS - 0.004);
   const lid = ball(
-    0.127, physical({ color: coat.base, roughness: 0.8, side: THREE.DoubleSide }), ...cap(Math.PI / 2),
+    EYE_RADIUS + 0.006, physical({ color: coat.base, roughness: 1, side: THREE.DoubleSide }), ...cap(Math.PI / 2),
   );
   lid.rotation.x = LID_OPEN;
-  eye.add(ball(0.118, physical({ color: '#2a1d18', roughness: 0.35 })), pupilAndIris, sparkle, smallSparkle, lid);
-  eye.position.copy(lift(onFace(side * 0.2, 0.035), FUR_LENGTH - 0.05));
-  eye.rotation.y = side * 0.33;
-  eye.scale.set(EYE_SCALE, EYE_SCALE * 1.12, EYE_SCALE * 0.75);
-  return { eye, lid, gaze: pupilAndIris };
+  lid.visible = false;
+  eye.add(ball(EYE_RADIUS, flat({ color: coat.eyeRim })), gaze, sparkle, lid);
+  eye.position.copy(lift(onFace(side * 0.235, 0.03), -EYE_SUNK));
+  eye.rotation.y = side * 0.26;
+  return { eye, lid, gaze };
 }
 
 function createClosedEye(side, material) {
   const points = [-1, -0.55, 0, 0.55, 1].map((t) => (
-    lift(onFace(side * 0.205 + t * 0.068, -(1 - t * t) * 0.042), 0.002 + FUR_LENGTH * 0.75)
+    lift(onFace(side * 0.235 + t * 0.088, 0.045 - (1 - t * t) * 0.045), 0.004)
   ));
-  return strand(points, 0.0105, material);
+  return strand(points, 0.0095, material);
 }
 
 function createFace(coat, asleep) {
   const group = new THREE.Group();
   const lids = [];
   const gazes = [];
-  const ink = physical({ color: asleep ? '#2a1f1c' : '#241a17', roughness: 0.4 });
-  const whisker = physical({ color: '#ffffff', roughness: 0.5 });
-  const nose = ball(0.036, physical({ color: coat.nose, roughness: 0.25, clearcoat: 0.6 }));
-  nose.scale.set(1.25, 0.8, 0.7);
-  nose.position.copy(lift(onFace(0, -0.085), 0.004));
+  const ink = physical({ color: '#2a1f1c', roughness: 0.4 });
+  const whisker = physical({ color: '#f4f0ea', roughness: 0.5 });
+  const nose = ball(0.03, physical({ color: coat.nose, roughness: 0.3, clearcoat: 0.5 }));
+  nose.scale.set(1.3, 0.8, 0.7);
+  nose.position.copy(lift(onFace(0, -0.115), 0.002));
   group.add(nose);
 
   for (const side of [1, -1]) {
-    const smile = [[0, -0.115], [0.012, -0.158], [0.05, -0.176], [0.088, -0.156]]
-      .map(([x, y]) => lift(onFace(side * x, y), 0.003 + FUR_LENGTH * 0.7));
-    group.add(strand(smile, 0.0068, ink));
     if (asleep) {
       group.add(createClosedEye(side, ink));
     } else {
@@ -137,64 +164,55 @@ function createFace(coat, asleep) {
       group.add(eye);
     }
     for (const spread of [-0.02, 0.025]) {
-      const root = onFace(side * 0.17, -0.135 + spread);
+      const root = onFace(side * 0.3, -0.17 + spread);
       group.add(strand([
         root,
-        new THREE.Vector3(side * 0.42, -0.15 + spread * 2.3, root.z + 0.02),
-        new THREE.Vector3(side * 0.63, -0.2 + spread * 4.6, root.z - 0.08),
-      ], 0.0044, whisker));
+        new THREE.Vector3(side * 0.52, -0.17 + spread * 2.4, root.z + 0.01),
+        new THREE.Vector3(side * 0.72, -0.23 + spread * 4.4, root.z - 0.1),
+      ], 0.0028, whisker));
     }
   }
   return { group, lids, gazes };
 }
 
-function createTail(side, coat) {
-  const root = new THREE.Vector3(side * 0.3, 0.14, -0.72);
-  const path = [[0.3, 0.14, -0.72], [0.62, 0.12, -0.45], [0.68, 0.11, 0.05], [0.5, 0.1, 0.5]]
-    .map(([x, y, z]) => new THREE.Vector3(side * x, y, z).sub(root));
-  const points = new THREE.CatmullRomCurve3(path).getPoints(TAIL_SEGMENTS);
-  const radiusAt = (i) => mix(TAIL_RADIUS, TAIL_RADIUS * 0.82, i / TAIL_SEGMENTS);
+function createTail(side, coat, path) {
+  const root = new THREE.Vector3(side * path[0][0], path[0][1], path[0][2]);
+  const curve = path.map(([x, y, z]) => new THREE.Vector3(side * x, y, z).sub(root));
+  const points = new THREE.CatmullRomCurve3(curve).getPoints(TAIL_SEGMENTS);
+  const radiusAt = (i) => mix(TAIL_RADIUS, TAIL_RADIUS * 0.9, i / TAIL_SEGMENTS);
   const shape = blend(points.slice(1).map((point, i) => (
     [capsule(points[i].toArray(), point.toArray(), radiusAt(i), radiusAt(i + 1)), 0.03]
   )));
   const bounds = new THREE.Box3().setFromPoints(points).expandByScalar(TAIL_RADIUS * 1.5);
-  const paint = (x, y, z) => {
-    const distances = points.map((point) => Math.hypot(point.x - x, point.y - y, point.z - z));
-    const along = distances.indexOf(Math.min(...distances)) / TAIL_SEGMENTS;
-    return dye(coat.base, coat.dark, Math.max(ramp(0.1, 0.9, Math.sin(along * 34)) * coat.stripes, ramp(0.84, 0.9, along) * 0.6));
-  };
-  const tail = createFurry(sculptGeometry(shape, {
-    min: bounds.min.toArray(), max: bounds.max.toArray(), cell: BODY_CELL, paint,
-  }));
+  const tail = createVelvet(sculptGeometry(shape, {
+    min: bounds.min.toArray(), max: bounds.max.toArray(), cell: BODY_CELL, paint: () => NO_WHITE,
+  }), coat);
   tail.position.copy(root);
   return tail;
 }
 
-export function createCat({ coat: coatName, side, asleep, headAt }) {
+export function createCat({ coat: coatName, side, asleep, headAt, tail: tailName }) {
   const coat = COATS[coatName];
   const group = new THREE.Group();
   const head = new THREE.Group();
-  const body = createFurry(sculptGeometry(bodyShape, {
-    min: [-0.72, -0.02, -0.95], max: [0.72, 0.95, 0.92], cell: BODY_CELL, paint: paintBody(coat),
-  }));
-  const tail = createTail(side, coat);
+  const body = createVelvet(bodyGeometry(), coat);
+  const tail = createTail(side, coat, TAILS[tailName]);
   const face = createFace(coat, asleep);
+  const shadow = contactShadow(0.95, 2.1, 0.47, 0.55);
+  shadow.position.z = -0.22;
   head.position.set(...headAt);
-  head.scale.setScalar(HEAD_SCALE);
-  head.add(
-    createFurry(sculptGeometry(headShape, {
-      min: [-0.68, -0.52, -0.56], max: [0.68, 0.74, 0.6], cell: HEAD_CELL, paint: paintHead(coat),
-    })),
-    face.group,
-  );
-  group.add(body, tail, head);
+  head.add(createVelvet(headGeometry(), { ...coat, markings: faceMarkings(coat.ear) }), face.group);
+  group.add(body, tail, head, shadow);
 
   const setBlink = (amount) => {
-    face.lids.forEach((lid) => { lid.rotation.x = LID_OPEN + amount * 1.75; });
+    face.lids.forEach((lid) => {
+      lid.visible = amount > 0.01;
+      lid.rotation.x = LID_OPEN + amount * 1.75;
+    });
     face.gazes.forEach((gaze) => { gaze.visible = amount < 0.5; });
   };
   const lookAt = (pointer) => {
-    face.gazes.forEach((gaze) => gaze.rotation.set(pointer.y * 0.28, pointer.x * 0.4, 0));
+    face.gazes.forEach((gaze) => gaze.rotation.set(pointer.y * 0.14, pointer.x * 0.2, 0));
   };
   return { group, body, tail, head, headHeight: headAt[1], setBlink, lookAt };
 }
