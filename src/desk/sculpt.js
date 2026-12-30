@@ -35,6 +35,11 @@ export const blend = (parts, floor = -Infinity) => (x, y, z) => {
   return Math.max(distance, floor - y);
 };
 
+export const carve = (solid, hole, softness) => {
+  const overlap = Math.max(softness - Math.abs(solid + hole), 0) / softness;
+  return Math.max(solid, -hole) + overlap * overlap * softness * 0.25;
+};
+
 const CORNERS = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, i >> 2]);
 const EDGES = CORNERS.flatMap((_, a) => (
   CORNERS.map((__, b) => [a, b]).filter(([, b]) => b > a && [1, 2, 4].includes(a ^ b))

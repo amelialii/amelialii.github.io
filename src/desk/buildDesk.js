@@ -4,6 +4,7 @@ import wallpaperUrl from '../desktop/wallpaper.webp';
 import studioUrl from './assets/studio.hdr?url';
 import { createBoba } from './boba.js';
 import { createCats } from './cats';
+import { createLightTent } from './lightTent.js';
 import { createMacbook } from './macbook.js';
 import { createMug } from './mug.js';
 
@@ -60,20 +61,22 @@ export async function buildDesk(renderer, arrangement) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(BACKGROUND);
   scene.environment = lightProbe.fromEquirectangular(studio).texture;
+  const tent = createLightTent(lightProbe);
   studio.dispose();
   lightProbe.dispose();
 
   const macbook = createMacbook(wallpaper);
   const cats = createCats();
   scene.add(
-    createFloor(),
     createSun(),
     place(macbook.group, arrangement.laptop),
-    place(createMug(), arrangement.mug),
-    place(createBoba(), arrangement.boba),
+    place(createMug(tent), arrangement.mug),
+    place(createBoba(tent), arrangement.boba),
     place(cats.group, arrangement.cats),
   );
   cats.paintFur(renderer, scene, arrangement.camera);
+  // The floor spans the whole view, so it would get in the way of painting the fur.
+  scene.add(createFloor());
   return { scene, macbook, cats };
 }
 

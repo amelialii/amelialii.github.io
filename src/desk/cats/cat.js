@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { contactShadow, physical } from '../kit.js';
-import { blend, capsule, ellipsoid, mix, ramp, reshape, sculptGeometry } from './sculpt.js';
+import { blend, capsule, carve, ellipsoid, mix, ramp, reshape, sculptGeometry } from '../sculpt.js';
 import { createVelvet, glslColor } from './velvet.js';
 
 const BODY_CELL = 0.025;
@@ -71,11 +71,6 @@ const BUILDS = {
 const TAILS = {
   up: [[0.32, 0.20, -0.88], [0.73, 0.165, -0.59], [0.97, 0.26, -0.48], [1.09, 0.475, -0.405]],
   curl: [[0.36, 0.18, -0.92], [0.66, 0.15, -0.65], [0.67, 0.14, -0.22], [0.56, 0.14, 0.22]],
-};
-
-const carve = (solid, hole, softness) => {
-  const overlap = Math.max(softness - Math.abs(solid + hole), 0) / softness;
-  return Math.max(solid, -hole) + overlap * overlap * softness * 0.25;
 };
 
 // Join the round base and tip along their common tangent for a smooth ear rim.

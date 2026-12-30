@@ -88,27 +88,3 @@ export function contactShadow(width, depth, radius, opacity) {
   shadow.renderOrder = -0.5;
   return shadow;
 }
-
-export function clearPlastic(baseAlpha, edgeAlpha, color = '#e4eaec') {
-  const material = physical({
-    color,
-    transparent: true,
-    roughness: 0.08,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    envMapIntensity: 1.25,
-  });
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `float edge = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.6);
-      float shine = max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b));
-      diffuseColor.a = clamp(${baseAlpha.toFixed(3)} + edge * ${edgeAlpha.toFixed(3)} + shine * .55, 0., .95);
-      #include <opaque_fragment>`,
-    );
-  };
-  material.customProgramCacheKey = () => `clear-plastic-${baseAlpha}-${edgeAlpha}`;
-  return material;
-}

@@ -1,24 +1,40 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { cloudyPlastic, cupPlastic, icePlastic, shellPlastic } from './clearPlastic.js';
 import {
-  canvasTexture, clearPlastic, contactShadow, mesh, physical, points2, seededRandom, standard, verticalGradient,
+  canvasTexture, contactShadow, layFlat, mesh, points2, seededRandom, standard, verticalGradient,
 } from './kit.js';
 
-const CUP_HEIGHT = 1.32;
-const BASE_RADIUS = 0.33;
-const RIM_RADIUS = 0.47;
+const CUP_HEIGHT = 1.24;
+const BASE_RADIUS = 0.365;
+const RIM_RADIUS = 0.475;
 const WALL_SLOPE = (RIM_RADIUS - BASE_RADIUS) / CUP_HEIGHT;
-const TEA_GAP = 0.007;
-const TEA_BOTTOM = 0.035;
-const TEA_TOP = 1.15;
-const CUBE_COUNT = 74;
+const WALL = 0.052;
+const FLOOR = 0.115;
+const OUTER_CORNER = 0.07;
+const INNER_CORNER = 0.09;
+const TEA_TOP = 1.02;
+const CUBE_COUNT = 56;
 const CUBE_SPACING = 0.122;
 const SETTLE_STEPS = 260;
 const UP = new THREE.Vector3(0, 1, 0);
 
-const ORDER = { tea: 1, jelly: 2, teaMask: 2.2, ice: 2.5, cup: 3, lid: 4 };
+const ORDER = { back: 0.5, tea: 1, jelly: 2, teaMask: 2.2, ice: 2.5, cup: 3, collar: 3.5, lid: 4 };
 
-const cupRadius = (y) => BASE_RADIUS + WALL_SLOPE * y;
+const roundedRadius = (radius, height, corner) => (
+  height < corner ? radius - corner + Math.sqrt(corner ** 2 - (corner - height) ** 2) : radius
+);
+const outsideRadius = (y) => roundedRadius(BASE_RADIUS + WALL_SLOPE * y, y, OUTER_CORNER);
+const insideRadius = (y) => roundedRadius(BASE_RADIUS - WALL + WALL_SLOPE * y, Math.max(y - FLOOR, 0), INNER_CORNER);
+
+// Closer steps near the bottom keep the rounded corner smooth.
+const wallProfile = (radiusAt, bottom, top) => [
+  new THREE.Vector2(0, bottom),
+  ...Array.from({ length: 41 }, (_, i) => {
+    const y = bottom + (top - bottom) * (i / 40) ** 2.4;
+    return new THREE.Vector2(radiusAt(y), y);
+  }),
+];
 
 function teaSideTexture(random) {
   const swirls = document.createElement('canvas');
@@ -75,7 +91,7 @@ function dropCubes(random) {
       new THREE.Euler(random() * 6.28, random() * 6.28, random() * 6.28),
     );
     return {
-      position: new THREE.Vector3(Math.cos(angle) * distance, 0.12 + random() * 0.75, Math.sin(angle) * distance),
+      position: new THREE.Vector3(Math.cos(angle) * distance, 0.2 + random() * 0.7, Math.sin(angle) * distance),
       rotation,
       halfSize: new THREE.Vector3(0.047 + random() * 0.009, 0.047 + random() * 0.009, 0.047 + random() * 0.009),
       axes: [0, 1, 2].map((axis) => new THREE.Vector3().setComponent(axis, 1).applyQuaternion(rotation)),
@@ -88,7 +104,7 @@ function dropCubes(random) {
   const outward = new THREE.Vector3();
 
   for (let step = 0; step < SETTLE_STEPS; step++) {
-    cubes.forEach((cube) => { cube.position.y -= 0.006 * (1 - step / 300); });
+    cubes.forEach((cube) => { cube.position.y -= 0.009 * (1 - step / 300); });
     cubes.forEach((a, i) => {
       for (const b of cubes.slice(i + 1)) {
         push.subVectors(a.position, b.position);
@@ -101,10 +117,10 @@ function dropCubes(random) {
     });
     for (const cube of cubes) {
       const { position } = cube;
-      position.y = Math.max(position.y, TEA_BOTTOM + 0.006 + reach(cube, UP));
+      position.y = Math.max(position.y, FLOOR + 0.006 + reach(cube, UP));
       const distance = Math.hypot(position.x, position.z) || 1e-4;
       outward.set(position.x / distance, 0, position.z / distance);
-      const limit = cupRadius(position.y) - 0.014 - reach(cube, outward);
+      const limit = insideRadius(position.y) - 0.01 - reach(cube, outward);
       if (distance > limit) {
         position.x *= limit / distance;
         position.z *= limit / distance;
@@ -114,10 +130,8 @@ function dropCubes(random) {
   return cubes.sort((a, b) => a.position.z - b.position.z);
 }
 
-function jellyMaterial() {
-  const material = physical({
-    color: '#fffaf0', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, transparent: true, envMapIntensity: 1.1,
-  });
+function jellyMaterial(tent) {
+  const material = standard({ color: '#fffaf0', roughness: 0.22, transparent: true, envMap: tent });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -132,7 +146,7 @@ function jellyMaterial() {
         varying vec3 vCamera;`)
       .replace('#include <opaque_fragment>', `
         vec3 toCamera = normalize(vCamera - vInCup);
-        float teaRadius = ${(BASE_RADIUS - TEA_GAP).toFixed(4)} + ${WALL_SLOPE.toFixed(4)} * vInCup.y;
+        float teaRadius = ${(BASE_RADIUS - WALL).toFixed(4)} + ${WALL_SLOPE.toFixed(4)} * vInCup.y;
         float qa = dot(toCamera.xz, toCamera.xz);
         float qb = dot(vInCup.xz, toCamera.xz);
         float qc = dot(vInCup.xz, vInCup.xz) - teaRadius * teaRadius;
@@ -146,98 +160,137 @@ function jellyMaterial() {
   return material;
 }
 
-function createJelly(random) {
-  const jelly = new THREE.InstancedMesh(new RoundedBoxGeometry(2, 2, 2, 5, 0.42), jellyMaterial(), CUBE_COUNT);
+function createJelly(random, tent) {
+  const jelly = new THREE.InstancedMesh(new RoundedBoxGeometry(2, 2, 2, 5, 0.42), jellyMaterial(tent), CUBE_COUNT);
   const matrix = new THREE.Matrix4();
   dropCubes(random).forEach((cube, i) => {
     jelly.setMatrixAt(i, matrix.compose(cube.position, cube.rotation, cube.halfSize));
   });
   jelly.renderOrder = ORDER.jelly;
-  jelly.frustumCulled = false;
   return jelly;
 }
 
 function createTea(random) {
   const layered = { transparent: true, depthWrite: false };
-  const tea = mesh(
-    new THREE.CylinderGeometry(cupRadius(TEA_TOP) - TEA_GAP, cupRadius(TEA_BOTTOM) - TEA_GAP, TEA_TOP - TEA_BOTTOM, 96),
-    [
-      standard({ map: teaSideTexture(random), roughness: 0.6, ...layered }),
-      physical({ map: teaTopTexture(random), roughness: 0.3, clearcoat: 0.5, ...layered }),
-      standard({ color: '#74472a', ...layered }),
-    ],
-    { at: [0, (TEA_BOTTOM + TEA_TOP) / 2, 0], order: ORDER.tea },
+  const geometry = new THREE.LatheGeometry(wallProfile(insideRadius, FLOOR, TEA_TOP), 96);
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (position.getY(i) - FLOOR) / (TEA_TOP - FLOOR));
+  const surface = mesh(
+    new THREE.CircleGeometry(insideRadius(TEA_TOP), 96),
+    standard({ map: teaTopTexture(random), roughness: 0.3, ...layered }),
+    { at: [0, TEA_TOP, 0], order: ORDER.tea },
   );
-  tea.rotation.y = Math.PI;
-  return tea;
+  surface.rotation.x = -Math.PI / 2;
+  const side = standard({ map: teaSideTexture(random), roughness: 0.6, dithering: true, ...layered });
+  return [mesh(geometry, side, { order: ORDER.tea }), surface];
 }
 
 function createDepthMask(source) {
   const mask = new THREE.Mesh(source.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }));
   mask.position.copy(source.position);
+  mask.rotation.copy(source.rotation);
   mask.renderOrder = ORDER.teaMask;
   return mask;
 }
 
 function createIce() {
-  const material = clearPlastic(0.24, 0.5, '#f6f1ea');
-  const geometry = new RoundedBoxGeometry(0.2, 0.2, 0.2, 4, 0.035);
-  return [[-0.2, 0.19, 0.5, 0.3], [0.17, 0.22, 1.2, -0.25], [0.05, -0.2, 0.2, 0.4], [-0.24, -0.1, 2, 0.2]]
+  const material = icePlastic();
+  const geometry = new RoundedBoxGeometry(0.23, 0.23, 0.23, 6, 0.045);
+  return [[-0.17, 0.17, 0.5, 0.3], [0.19, 0.17, 1.2, -0.25], [0.06, -0.2, 0.2, 0.4], [-0.21, -0.11, 2, 0.2]]
     .map(([x, z, turn, tilt]) => {
-      const cube = mesh(geometry, material, { at: [x, TEA_TOP + 0.035, z], castShadow: false, order: ORDER.ice });
+      const cube = mesh(geometry, material, { at: [x, TEA_TOP + 0.045, z], castShadow: false, order: ORDER.ice });
       cube.rotation.set(tilt, turn, tilt * 0.7);
       return cube;
     });
 }
 
 function createCup() {
-  const H = CUP_HEIGHT;
-  const R = RIM_RADIUS;
-  const wall = points2([
-    [0, 0.028], [BASE_RADIUS - 0.05, 0.028], [BASE_RADIUS - 0.03, 0.004], [BASE_RADIUS - 0.008, 0.002],
-    [BASE_RADIUS, 0.014], [cupRadius(0.3), 0.3], [cupRadius(H - 0.1), H - 0.1], [cupRadius(H - 0.09) + 0.008, H - 0.09],
-    [R + 0.006, H - 0.012],
-  ]);
-  const dome = new THREE.SplineCurve(points2([
-    [R - 0.012, H + 0.026], [R - 0.024, H + 0.11], [R - 0.075, H + 0.215], [R - 0.17, H + 0.295], [0.18, H + 0.335],
-    [0.1, H + 0.345],
-  ])).getPoints(40);
-  const lid = [
-    ...points2([
-      [R + 0.004, H - 0.035], [R + 0.03, H - 0.035], [R + 0.036, H - 0.022], [R + 0.036, H + 0.012],
-      [R + 0.026, H + 0.024], [R - 0.008, H + 0.024],
-    ]),
-    ...dome,
-    ...points2([[0.092, H + 0.338]]),
-  ];
+  const plastic = cupPlastic({
+    base: BASE_RADIUS, slope: WALL_SLOPE, wall: WALL, floor: FLOOR, corner: INNER_CORNER, fill: TEA_TOP,
+    tea: 'vec3(0.72, 0.50, 0.34)',
+  });
+  const outside = new THREE.LatheGeometry(wallProfile(outsideRadius, 0, CUP_HEIGHT), 128);
+  const inside = new THREE.LatheGeometry(points2([[insideRadius(TEA_TOP), TEA_TOP], [insideRadius(CUP_HEIGHT), CUP_HEIGHT]]), 96);
   return [
-    mesh(new THREE.LatheGeometry(wall, 96), clearPlastic(0.04, 0.5), { castShadow: false, order: ORDER.cup }),
-    mesh(new THREE.LatheGeometry(lid, 128), clearPlastic(0.05, 0.42), { castShadow: false, order: ORDER.lid }),
+    mesh(inside, shellPlastic({ thickness: 0.1, strength: 0.6, side: THREE.BackSide }), { castShadow: false, order: ORDER.back }),
+    mesh(outside, plastic, { castShadow: false, order: ORDER.cup }),
   ];
 }
 
-function createStraw() {
+function createLid() {
+  const H = CUP_HEIGHT;
+  const collar = roundedLoop([[0.448, H - 0.05], [0.535, H - 0.05], [0.535, H + 0.055], [0.448, H + 0.055]], 0.036);
+  const dome = Array.from({ length: 49 }, (_, i) => {
+    const angle = (i / 48) * 1.4;
+    return new THREE.Vector2(0.455 * Math.cos(angle) ** 0.82, H + 0.05 + 0.32 * Math.sin(angle) ** 0.92);
+  });
+  const shell = new THREE.LatheGeometry(dome, 128);
+  const cloudy = cloudyPlastic();
+  const mouth = mesh(new THREE.TorusGeometry(dome.at(-1).x, 0.016, 16, 64), cloudy, {
+    at: [0, dome.at(-1).y, 0], castShadow: false, order: ORDER.lid + 0.1,
+  });
+  mouth.rotation.x = Math.PI / 2;
+  return [
+    mesh(shell, shellPlastic({ thickness: 0.1, strength: 0.6, side: THREE.BackSide }), { castShadow: false, order: ORDER.back }),
+    mesh(new THREE.LatheGeometry(collar, 128), cloudy, { order: ORDER.collar }),
+    mesh(shell, shellPlastic({ thickness: 0.1 }), { castShadow: false, order: ORDER.lid }),
+    mouth,
+  ];
+}
+
+function roundedLoop(corners, radius) {
+  const outline = new THREE.Path();
+  corners.forEach((corner, i) => {
+    const point = new THREE.Vector2(...corner);
+    const toward = (other) => new THREE.Vector2(...other).sub(point).setLength(radius).add(point);
+    const start = toward(corners.at(i - 1));
+    const end = toward(corners[(i + 1) % corners.length]);
+    if (i === 0) outline.moveTo(start.x, start.y);
+    else outline.lineTo(start.x, start.y);
+    outline.quadraticCurveTo(point.x, point.y, end.x, end.y);
+  });
+  outline.closePath();
+  return outline.getPoints(8);
+}
+
+function createStraw(tent) {
   const straw = new THREE.Group();
-  const material = physical({ color: '#1c1817', roughness: 0.32, clearcoat: 0.35, side: THREE.DoubleSide });
-  const lip = mesh(new THREE.RingGeometry(0.05, 0.058, 40), material, { at: [0, 0.81, 0] });
-  lip.rotation.x = -Math.PI / 2;
-  straw.add(
-    mesh(new THREE.CylinderGeometry(0.058, 0.058, 1.62, 40, 1, true), material),
-    mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.62, 40, 1, true), material),
-    lip,
-  );
-  straw.position.y = 1.44;
+  const material = standard({ color: '#0d0b0a', roughness: 0.2, envMap: tent });
+  const tube = roundedLoop([[0.05, -0.81], [0.068, -0.81], [0.068, 0.81], [0.05, 0.81]], 0.008);
+  straw.add(mesh(new THREE.LatheGeometry(tube, 48), material));
+  straw.position.y = 1.4;
   straw.rotation.z = -0.12;
   return straw;
 }
 
-export function createBoba() {
+// Sunlight shining through the drink warms the middle of its shadow.
+function createGlow() {
+  const map = canvasTexture(256, 128, (context) => {
+    context.filter = 'blur(14px)';
+    [['rgba(255,226,186,.55)', 88, 30], ['rgba(255,244,226,.8)', 58, 11]].forEach(([color, length, width]) => {
+      context.fillStyle = color;
+      context.beginPath();
+      context.ellipse(128, 64, length, width, 0, 0, Math.PI * 2);
+      context.fill();
+    });
+  });
+  const glow = new THREE.Mesh(
+    layFlat(new THREE.PlaneGeometry(1.6, 0.65)),
+    new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }),
+  );
+  glow.position.set(0.64, 0.003, -0.6);
+  glow.rotation.y = Math.PI / 4;
+  glow.renderOrder = -0.4;
+  return glow;
+}
+
+export function createBoba(tent) {
   const group = new THREE.Group();
   const random = seededRandom(77);
   const tea = createTea(random);
   group.add(
-    tea, createJelly(random), createDepthMask(tea), ...createIce(), ...createCup(), createStraw(),
-    contactShadow(0.6, 0.6, 0.3, 0.55),
+    ...tea, createJelly(random, tent), ...tea.map(createDepthMask), ...createIce(), ...createCup(), ...createLid(),
+    createStraw(tent), contactShadow(0.62, 0.62, 0.31, 0.4), createGlow(),
   );
   return group;
 }
