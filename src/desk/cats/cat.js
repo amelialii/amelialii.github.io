@@ -11,8 +11,8 @@ const TAIL_RADIUS = 0.1;
 const LID_OPEN = -1.05;
 
 const COATS = {
-  tuxedo: { base: '#322d2b', dark: '#181514', white: '#fbf6ee', ear: '#d99c94', nose: '#e2928c', eye: '#8fae4e' },
-  ginger: { base: '#df9344', dark: '#bf6d26', white: '#fffaf1', ear: '#f3b7a8', nose: '#ea9a8e', eye: '#7f9c86' },
+  tuxedo: { stripes: 0.3, base: '#322d2b', dark: '#181514', white: '#fbf6ee', ear: '#d99c94', nose: '#e2928c', eye: '#8fae4e' },
+  ginger: { stripes: 0.6, base: '#df9344', dark: '#bf6d26', white: '#fffaf1', ear: '#f3b7a8', nose: '#ea9a8e', eye: '#7f9c86' },
 };
 
 const from = new THREE.Color();
@@ -47,9 +47,9 @@ const paintHead = (coat) => (x, y, z) => {
   const ax = Math.abs(x);
   let color = coat.base;
   if (z > -0.3 && y > 0.12) {
-    color = dye(color, coat.dark, ramp(0.35, 0.75, Math.cos(ax * 38)) * ramp(0.14, 0.24, y) * ramp(0.3, 0.22, ax));
+    color = dye(color, coat.dark, ramp(0.2, 0.9, Math.cos(ax * 38)) * ramp(0.14, 0.24, y) * ramp(0.3, 0.22, ax) * coat.stripes);
   }
-  if (z < 0.3) color = dye(color, coat.dark, ramp(0.4, 0.8, Math.sin(z * 22 + 1)) * 0.8);
+  if (z < 0.3) color = dye(color, coat.dark, ramp(0.2, 0.9, Math.sin(z * 22 + 1)) * coat.stripes);
   const innerEar = ramp(0.035, 0.01, Math.abs(ax - 0.3 - (y - 0.42) * 0.16) - 0.085 * clamp01((0.66 - y) / 0.28))
     * ramp(0.36, 0.44, y) * ramp(0, 0.05, z);
   const blazeWidth = 0.035 + 0.2 * ramp(0.13, -0.12, y);
@@ -59,7 +59,7 @@ const paintHead = (coat) => (x, y, z) => {
 };
 
 const paintBody = (coat) => (x, y, z) => {
-  const stripes = dye(coat.base, coat.dark, ramp(0.25, 0.75, Math.sin(z * 17 + Math.abs(x) * 3)) * 0.85);
+  const stripes = dye(coat.base, coat.dark, ramp(0.1, 0.9, Math.sin(z * 17 + Math.abs(x) * 3)) * coat.stripes);
   const chest = ramp(0.36, 0.5, z) * ramp(0.62, 0.4, y + Math.abs(x) * 0.5);
   return dye(stripes, coat.white, Math.max(chest, ramp(0.5, 0.56, z)));
 };
@@ -99,7 +99,7 @@ function createOpenEye(side, coat) {
   );
   lid.rotation.x = LID_OPEN;
   eye.add(ball(0.118, physical({ color: '#2a1d18', roughness: 0.35 })), pupilAndIris, sparkle, smallSparkle, lid);
-  eye.position.copy(lift(onFace(side * 0.2, 0.035), FUR_LENGTH * 0.6 - 0.05));
+  eye.position.copy(lift(onFace(side * 0.2, 0.035), FUR_LENGTH - 0.05));
   eye.rotation.y = side * 0.33;
   eye.scale.set(EYE_SCALE, EYE_SCALE * 1.12, EYE_SCALE * 0.75);
   return { eye, lid, gaze: pupilAndIris };
@@ -141,7 +141,7 @@ function createFace(coat, asleep) {
         root,
         new THREE.Vector3(side * 0.42, -0.15 + spread * 2.3, root.z + 0.02),
         new THREE.Vector3(side * 0.63, -0.2 + spread * 4.6, root.z - 0.08),
-      ], 0.0032, whisker));
+      ], 0.0044, whisker));
     }
   }
   return { group, lids, gazes };
@@ -160,7 +160,7 @@ function createTail(side, coat) {
   const paint = (x, y, z) => {
     const distances = points.map((point) => Math.hypot(point.x - x, point.y - y, point.z - z));
     const along = distances.indexOf(Math.min(...distances)) / 16;
-    return dye(coat.base, coat.dark, Math.max(ramp(0.2, 0.7, Math.sin(along * 34)), ramp(0.84, 0.9, along)));
+    return dye(coat.base, coat.dark, Math.max(ramp(0.1, 0.9, Math.sin(along * 34)) * coat.stripes, ramp(0.84, 0.9, along) * 0.6));
   };
   const tail = createFurry(sculptGeometry(shape, {
     min: bounds.min.toArray(), max: bounds.max.toArray(), cell: BODY_CELL, paint,

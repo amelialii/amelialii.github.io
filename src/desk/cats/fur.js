@@ -5,7 +5,9 @@ const DENSITY = 105;
 const LAYERS = 14;
 
 function furMaterial() {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.9 });
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, envMapIntensity: 0.9, transparent: true, depthWrite: false,
+  });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -31,8 +33,11 @@ function furMaterial() {
         vec3 strand = vSkin * ${DENSITY.toFixed(1)};
         float variation = hash3(floor(strand));
         float distanceToStrand = length(fract(strand) - .5);
-        if (distanceToStrand > .72 * (1. - vLayer * .85) || variation < vLayer * .8) discard;
-        diffuseColor.rgb *= mix(.62, 1.12, vLayer) * (.9 + .2 * variation);`);
+        float strandWidth = .72 * (1. - vLayer * .85);
+        float blur = length(fwidth(strand)) * .6 + .03;
+        diffuseColor.a = step(vLayer * .8, variation) * (1. - smoothstep(strandWidth - blur, strandWidth + blur, distanceToStrand));
+        if (diffuseColor.a < .02) discard;
+        diffuseColor.rgb *= mix(.74, 1.06, vLayer) * (.94 + .12 * variation);`);
   };
   return material;
 }

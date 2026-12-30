@@ -13,8 +13,8 @@ function createSun() {
   const sun = new THREE.DirectionalLight('#fff3e2', 2.2);
   sun.position.set(-5, 8, 5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 9;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 13;
   sun.shadow.blurSamples = 20;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
@@ -25,7 +25,7 @@ function createSun() {
 function createFloor() {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
-    new THREE.ShadowMaterial({ opacity: 0.26, color: '#3a2c20', depthWrite: false }),
+    new THREE.ShadowMaterial({ opacity: 0.2, color: '#3a2c20', depthWrite: false }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.renderOrder = -1;
