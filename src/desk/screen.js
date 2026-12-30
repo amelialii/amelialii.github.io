@@ -8,8 +8,6 @@ const NOTCH = { width: 0.333, height: 0.063, radius: 0.022, bezelOverlap: 0.028 
 const BEZEL_COLOR = '#1c1a1d';
 const GLARE_OPACITY = 0.13;
 
-const { lerp } = THREE.MathUtils;
-
 const unlit = (options) => new THREE.MeshBasicMaterial({ toneMapped: false, ...options });
 
 function plane(material, depth, order) {
@@ -88,29 +86,37 @@ export function createScreen(wallpaper) {
   const dock = createPaintedLayer(0.002);
   const glare = createGlare();
   group.add(background, menuBar, dock, createCornerMask(), createNotch(), glare);
+  const raycaster = new THREE.Raycaster();
+  const face = new THREE.Plane();
+  const normal = new THREE.Vector3();
+  const center = new THREE.Vector3();
 
-  function visibleSize(aspect) {
-    const width = Math.min(HEIGHT * aspect, WIDTH);
-    return { width, height: width / aspect };
+  function nearestPointInWindow(x, y, camera) {
+    const point = group.localToWorld(new THREE.Vector3(x, y, 0)).project(camera);
+    raycaster.setFromCamera(point.clampScalar(-1, 1), camera);
+    face.setFromNormalAndCoplanarPoint(group.getWorldDirection(normal), group.getWorldPosition(center));
+    return group.worldToLocal(raycaster.ray.intersectPlane(face, point));
   }
 
-  function arrange(viewport, zoom) {
-    const visible = visibleSize(viewport.width / viewport.height);
-    const unitsPerPixel = lerp(WIDTH, visible.width, zoom) / viewport.width;
-    const edge = lerp(HEIGHT, visible.height, zoom) / 2;
-    const bar = menuBar.userData.size;
-    const dockSize = dock.userData.size;
-    menuBar.scale.set(bar.width * unitsPerPixel, bar.height * unitsPerPixel, 1);
-    menuBar.position.y = edge - (bar.height * unitsPerPixel) / 2;
-    dock.scale.set(dockSize.width * unitsPerPixel, dockSize.height * unitsPerPixel, 1);
-    dock.position.y = -edge + (dockSize.height * unitsPerPixel) / 2;
+  function arrange(viewport, camera, zoom) {
+    const topLeft = nearestPointInWindow(-WIDTH / 2, HEIGHT / 2, camera);
+    const topRight = nearestPointInWindow(WIDTH / 2, HEIGHT / 2, camera);
+    const bottom = nearestPointInWindow(0, -HEIGHT / 2, camera);
+    const unitsPerPixel = (topRight.x - topLeft.x) / viewport.width;
+    for (const layer of [menuBar, dock]) {
+      const { width, height } = layer.userData.size;
+      layer.scale.set(width * unitsPerPixel, height * unitsPerPixel, 1);
+    }
+    menuBar.position.x = (topLeft.x + topRight.x) / 2;
+    menuBar.position.y = topLeft.y - menuBar.scale.y / 2;
+    dock.position.y = bottom.y + dock.scale.y / 2;
     glare.material.opacity = GLARE_OPACITY * (1 - zoom);
   }
 
   return {
     group,
     size: { width: WIDTH, height: HEIGHT },
-    visibleSize,
+    visibleHeight: (aspect) => Math.min(HEIGHT, WIDTH / aspect),
     arrange,
     paint({ menuBar: barPicture, dock: dockPicture }) {
       paintLayer(menuBar, barPicture);

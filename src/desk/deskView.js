@@ -89,10 +89,11 @@ export async function createDeskView(container, {
 
     screen.group.getWorldPosition(screenCenter);
     screenNormal.set(0, 0, 1).applyQuaternion(screen.group.getWorldQuaternion(screenTurn));
-    const distance = (screen.visibleSize(camera.aspect).height * macbook.scale) / 2 / halfFov;
+    const distance = (screen.visibleHeight(camera.aspect) * macbook.scale) / 2 / halfFov;
     const closeUp = screenNormal.multiplyScalar(distance).add(screenCenter);
     camera.position.lerpVectors(restingPosition, closeUp, progress);
     camera.lookAt(lookTarget.lerp(screenCenter, Math.min(1, progress * 1.25)));
+    camera.updateMatrixWorld();
   }
 
   function outlineCats() {
@@ -128,9 +129,9 @@ export async function createDeskView(container, {
       cats.animate(now / 1000, eased);
     }
     const progress = easeInOut(zoom.value);
-    screen.arrange(viewport, progress);
     scene.updateMatrixWorld();
     placeCamera(progress);
+    screen.arrange(viewport, camera, progress);
     renderer.shadowMap.autoUpdate = frameCount % SHADOW_EVERY === 0;
     renderer.render(scene, camera);
     if (zoom.value === 0) outlineCats();
