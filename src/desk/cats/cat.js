@@ -64,7 +64,7 @@ const COATS = {
 
 // Widths are shares of the full sculpted shape.
 const BUILDS = {
-  sturdy: { jaw: 0.85, crown: 0.89, chest: 0.86, hips: 0.78, back: 0.95, tail: 0.122 },
+  sturdy: { jaw: 0.80, crown: 0.87, chest: 0.81, hips: 0.71, back: 0.91, tail: 0.11 },
   slender: { jaw: 0.75, crown: 0.84, chest: 0.76, hips: 0.62, back: 0.86, tail: 0.095 },
 };
 
@@ -382,12 +382,17 @@ function eyeMaterial(gaze, blink) {
       void main() {
         float radius = length(vEye);
         float light = 1.0 - smoothstep(-0.4, 0.97, vEye.y);
-        vec3 iris = mix(${glslColor('#e9980c')}, ${glslColor('#ffcf46')}, light);
-        iris = mix(iris, ${glslColor('#bd5b08')}, smoothstep(0.65, 1.0, radius) * 0.48);
+        vec2 fromPupil = (vEye - gaze) / vec2(0.508, 0.691);
+        float pastPupil = max(length(fromPupil) - 1.0, 0.0) * 0.6;
+        float towardRim = pastPupil / max(pastPupil + 1.0 - radius, 0.001);
+        vec3 green = mix(${glslColor('#5b833f')}, ${glslColor('#8fb657')}, light);
+        vec3 yellow = mix(${glslColor('#d9b42e')}, ${glslColor('#f6dd62')}, light);
+        vec3 iris = mix(green, yellow, smoothstep(0.24, 0.88, towardRim));
+        iris = mix(iris, ${glslColor('#a8741a')}, smoothstep(0.72, 1.0, radius) * 0.42);
         iris *= 1.0 - smoothstep(0.88, 0.986, radius) * 0.99;
 
         vec3 pupil = mix(${glslColor('#09080c')}, ${glslColor('#2b2931')}, smoothstep(0.0, 0.85, vEye.y));
-        vec3 eye = mix(iris, pupil, disk((vEye - gaze) / vec2(0.508, 0.691)));
+        vec3 eye = mix(iris, pupil, disk(fromPupil));
         float glint = disk((vEye - vec2(-0.29, 0.48) - gaze * 0.38) / vec2(0.108, 0.127));
         // Two curved lids close over the iris without distorting the pupil.
         float crease = (vEye.x * vEye.x - 1.0) * 0.20;

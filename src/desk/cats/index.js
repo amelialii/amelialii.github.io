@@ -29,7 +29,7 @@ export function createCats() {
   const sleeping = createCat({
     coat: 'ginger', build: 'slender', side: 1, asleep: true, headAt: [-0.051, 0.277, 0.52], tail: 'curl',
   });
-  placeByHead(awake, { x: -0.52, z: 0.54, turn: 0.26 });
+  placeByHead(awake, { x: -0.485, z: 0.54, turn: 0.26 });
   placeByHead(sleeping, { x: 0.54, z: 0.44, turn: -0.5 });
   group.add(awake.group, sleeping.group);
 

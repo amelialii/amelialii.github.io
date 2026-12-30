@@ -13,7 +13,7 @@ const SAMPLE_FRAMES = 45;
 // Keep the clickable area steady as the cats breathe and flick their tails.
 // These are the tip of each tail, the highest ear and the closest paw.
 const CAT_OUTLINE = [
-  new THREE.Vector3(-1.76, 0.46, -0.13),
+  new THREE.Vector3(-1.67, 0.46, -0.13),
   new THREE.Vector3(1.64, 0.13, -0.4),
   new THREE.Vector3(0.9, 1.01, 0.45),
   new THREE.Vector3(-0.9, 0, 1.2),
