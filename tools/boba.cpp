@@ -1,4 +1,4 @@
-// Draws the boba picture by following light through the cup, tea, ice and jelly.
+// Draws the boba picture by following light through the cup, tea and jelly.
 //
 //   clang++ -O3 -ffast-math -fno-finite-math-only -march=native -std=c++20 tools/boba.cpp -o /tmp/boba
 //   /tmp/boba /tmp/desk.pam && cwebp -q 92 -alpha_q 100 /tmp/desk.pam -o src/desk/assets/boba.webp
@@ -89,7 +89,7 @@ static void buildCup() {
   for (double y = 0.98; y < H - 0.035; y += 0.03) p.push_back({outer(y), y});
   double edge = outer(H - 0.04), cx = edge + 0.004, cy = H - 0.015;
   p.push_back({outer(H - 0.034), H - 0.034});
-  for (int a = -95; a <= 165; a += 10) p.push_back({cx + 0.011 * std::cos(a * M_PI / 180), cy + 0.011 * std::sin(a * M_PI / 180)});
+  for (int a = -95; a <= 165; a += 10) p.push_back({cx + 0.007 * std::cos(a * M_PI / 180), cy + 0.007 * std::sin(a * M_PI / 180)});
   for (double y = H - 0.025; y > TEA + MENISCUS + 0.01; y -= 0.03) p.push_back({inner(y), y});
   p.push_back({inner(TEA + MENISCUS), TEA + MENISCUS});
   for (double y = TEA; y > 0.972; y -= 0.03) p.push_back({inner(y), y});
@@ -106,7 +106,7 @@ static void buildCup() {
 static void buildLid() {
   double R = outer(H);
   vector<P2> out = spline({{R + 0.033, H - 0.078}, {R + 0.037, H - 0.071}, {R + 0.031, H - 0.064}, {R + 0.022, H - 0.057}, {R + 0.02, H - 0.045},
-    {R + 0.02, H - 0.012}, {R + 0.014, H + 0.002}, {R + 0.002, H + 0.006}, {R - 0.014, H + 0.004}, {R - 0.022, H - 0.004}, {R - 0.03, H + 0.004}}, 100);
+    {R + 0.02, H - 0.012}, {R + 0.014, H + 0.002}, {R + 0.002, H + 0.006}, {R - 0.014, H + 0.008}, {R - 0.025, H + 0.012}, {R - 0.032, H + 0.018}}, 100);
   for (int i = 0; i < 90; i++) {
     double a = i / 89.0 * 1.39;
     out.push_back({(R - 0.033) * std::pow(std::cos(a), 0.76), H + 0.022 + 0.385 * std::sin(a)});
@@ -155,15 +155,10 @@ static int buildNodes(int first, int count) {
 
 struct Box { Vec at; Vec axis[3]; Vec half; double corner; double spin = -1; };
 static Vec into(const Box& b, Vec v) { return {dot(v, b.axis[0]), dot(v, b.axis[1]), dot(v, b.axis[2])}; }
-static Vec outOf(const Box& b, Vec v) { return b.axis[0] * v.x + b.axis[1] * v.y + b.axis[2] * v.z; }
 static double distance(const Box& b, Vec p) {
   Vec q{std::fabs(p.x) - b.half.x + b.corner, std::fabs(p.y) - b.half.y + b.corner, std::fabs(p.z) - b.half.z + b.corner};
   Vec o{max(q.x, 0.0), max(q.y, 0.0), max(q.z, 0.0)};
   return length(o) + min(top(q), 0.0) - b.corner;
-}
-static Vec slope(const Box& b, Vec p) {
-  const double e = 1e-5;
-  return unit({distance(b, {p.x + e, p.y, p.z}) - distance(b, {p.x - e, p.y, p.z}), distance(b, {p.x, p.y + e, p.z}) - distance(b, {p.x, p.y - e, p.z}), distance(b, {p.x, p.y, p.z + e}) - distance(b, {p.x, p.y, p.z - e})});
 }
 static void turn(Box& b, double rx, double ry, double rz) {
   double cx = std::cos(rx), sx = std::sin(rx), cy = std::cos(ry), sy = std::sin(ry), cz = std::cos(rz), sz = std::sin(rz);
@@ -175,31 +170,7 @@ static void turn(Box& b, double rx, double ry, double rz) {
   b.axis[0] = spin({1, 0, 0}); b.axis[1] = spin({0, 1, 0}); b.axis[2] = spin({0, 0, 1});
 }
 
-static vector<Box> ice, jelly;
-static void buildIce() {
-  // angle around the cup, distance from the middle, height, tilt
-  const double places[][5] = {{-28, .315, 1.045, .16, -.10}, {38, .31, 1.03, -.12, .22}, {98, .30, 1.05, .2, .1}, {155, .29, 1.03, -.2, .15}, {212, .30, 1.045, .12, -.2}, {272, .305, 1.035, -.15, -.1}};
-  Random rnd(5);
-  for (auto& p : places) {
-    double a = p[0] * M_PI / 180;
-    Box b;
-    b.half = {0.108 + 0.012 * rnd(), 0.1 + 0.012 * rnd(), 0.1 + 0.012 * rnd()};
-    b.corner = 0.034;
-    b.at = {std::sin(a) * p[1], p[2] + 0.012, std::cos(a) * p[1]};
-    turn(b, p[3], a + 0.12 * (rnd() - 0.5), p[4]);
-    for (int tries = 0; tries < 200; tries++) {
-      double worst = 1;
-      for (int i = 0; i < 27; i++) {
-        Vec c = outOf(b, {(i % 3 - 1) * (b.half.x - 0.01), (i / 3 % 3 - 1) * (b.half.y - 0.01), (i / 9 - 1) * (b.half.z - 0.01)}) + b.at;
-        worst = min(worst, inner(c.y) - std::hypot(c.x, c.z) - 0.004);
-      }
-      if (worst > 0) break;
-      b.at.x *= 0.99; b.at.z *= 0.99;
-    }
-    ice.push_back(b);
-  }
-}
-
+static vector<Box> jelly;
 static void buildJelly() {
   const int count = 72;
   Random rnd(4);
@@ -262,7 +233,6 @@ static void buildLookups() {
     Vec p{(x + 0.5 - NX / 2) * CELL, (y + 0.5) * CELL, (z + 0.5 - NX / 2) * CELL};
     double r = std::hypot(p.x, p.z);
     double d = flat[min(FY - 1, int(p.y / 0.003)) * FR + min(FR - 1, int(r / 0.0035))] - 0.0024;
-    for (const Box& b : ice) d = min(d, std::fabs(distance(b, into(b, p - b.at))));
     Vec w = p - STRAW_AT;
     double along = dot(w, STRAW_UP), away = length(w - STRAW_UP * along);
     d = min(d, std::hypot(max(0.0, std::fabs(away - 0.056) - 0.0045), max(0.0, std::fabs(along) - STRAW_HALF)));
@@ -287,7 +257,7 @@ static bool inJelly(Vec p) {
 }
 
 // ---- what a ray meets next
-enum Kind { NOTHING, RING, ICE, STRAW, GROUND };
+enum Kind { NOTHING, RING, STRAW, GROUND };
 struct Hit { double t = 1e9; Kind kind = NOTHING; int index = 0; Vec n, g; };
 
 static void meetRings(Vec o, Vec d, Hit& hit) {
@@ -356,28 +326,6 @@ static void meetRings(Vec o, Vec d, Hit& hit) {
   hit.g = {s.gr * x, s.gy, s.gr * z};
 }
 
-static void meetIce(Vec o, Vec d, Hit& hit) {
-  for (int i = 0; i < int(ice.size()); i++) {
-    const Box& b = ice[i];
-    Vec w = o - b.at;
-    double reach = length(b.half), m = dot(w, d), c = dot(w, w) - reach * reach, disc = m * m - c;
-    if (disc < 0 || (c > 0 && m > 0)) continue;
-    double root = std::sqrt(disc), t = max(2e-5, -m - root), last = min(hit.t, -m + root);
-    if (t > last) continue;
-    Vec p = into(b, w), v = into(b, d);
-    double before = distance(b, p + v * t), side = before < 0 ? -1 : 1;
-    for (int step = 0; step < 160 && t < last; step++) {
-      double go = max(6e-5, std::fabs(before)), next = distance(b, p + v * (t + go));
-      if (next * side < 0) {
-        double at = t + go * std::fabs(before) / (std::fabs(before) + std::fabs(next));
-        if (at < hit.t && at > 1e-5) { hit.t = at; hit.kind = ICE; hit.index = i; hit.g = hit.n = outOf(b, slope(b, p + v * at)); }
-        break;
-      }
-      t += go; before = next;
-    }
-  }
-}
-
 static void meetStraw(Vec o, Vec d, Hit& hit) {
   Vec w = o - STRAW_AT;
   double along = dot(w, STRAW_UP), rise = dot(d, STRAW_UP);
@@ -404,7 +352,7 @@ static void meetStraw(Vec o, Vec d, Hit& hit) {
 
 // ---- light and materials
 static const Vec TEA_COLOR{0.948, 0.846, 0.635}, JELLY_COLOR{0.998, 0.993, 0.982};
-static const double TEA_DENSITY = 55, JELLY_DENSITY = 85, WAVER = 0.012;
+static const double TEA_DENSITY = 55, JELLY_DENSITY = 85, WAVER = 0.005;
 static bool cross(Vec& d, Vec n, double from, double to, Random& rnd) {
   double c = -dot(d, n);
   if (c < 0) { n = n * -1; c = -c; }
@@ -417,15 +365,15 @@ static bool cross(Vec& d, Vec n, double from, double to, Random& rnd) {
   return false;
 }
 
-enum Medium { AIR, PLASTIC, DRINK, FROZEN };
-static const double BEND[] = {1.0, 1.575, 1.35, 1.31};
+enum Medium { AIR, PLASTIC, DRINK };
+static const double BEND[] = {1.0, 1.575, 1.35};
 
 static Light follow(Vec o, Vec d, Random& rnd) {
   Light result;
   Vec weight{1, 1, 1}, first = d;
   Medium medium = AIR;
-  int sheets = 0, cubes = 0;
-  bool straight = true;
+  int sheets = 0;
+  bool straight = true, mirrored = false;
   auto leave = [&](Vec glow) {
     if (straight && dot(d, first) > 0.985) result.through += (weight.x + weight.y + weight.z) / 3;
     else result.color = result.color + weight * glow;
@@ -444,7 +392,7 @@ static Light follow(Vec o, Vec d, Random& rnd) {
       bool open = go < clearance(o);
       if (!open) {
         hit.t = go;
-        meetRings(o, d, hit); meetIce(o, d, hit); meetStraw(o, d, hit);
+        meetRings(o, d, hit); meetStraw(o, d, hit);
         open = hit.kind == NOTHING;
       }
       if (open) {
@@ -463,7 +411,7 @@ static Light follow(Vec o, Vec d, Random& rnd) {
       }
     } else {
       if (d.y < 0 && medium == AIR) { hit.t = -o.y / d.y; hit.kind = GROUND; if (hit.t < 1e-9) hit.t = 1e-9; }
-      meetRings(o, d, hit); meetIce(o, d, hit); meetStraw(o, d, hit);
+      meetRings(o, d, hit); meetStraw(o, d, hit);
       if (hit.kind == NOTHING) { leave(sky(d)); break; }
     }
     o = o + d * hit.t;
@@ -479,6 +427,8 @@ static Light follow(Vec o, Vec d, Random& rnd) {
       continue;
     }
     if (hit.kind == STRAW) {
+      // The straw's own reflection in the lid looks like a stain, so it is left out.
+      if (mirrored && o.y > H + 0.38) continue;
       Vec n = dot(d, hit.n) < 0 ? hit.n : hit.n * -1;
       double c = -dot(d, n), shine = 0.026 + 0.974 * std::pow(1 - c, 5);
       bool glossy = rnd() < 0.5;
@@ -503,15 +453,6 @@ static Light follow(Vec o, Vec d, Random& rnd) {
       if (cross(d, hit.n, BEND[medium], BEND[next], rnd)) medium = next; else straight = false;
       continue;
     }
-    if (hit.kind == ICE) {
-      int next = max(0, cubes + (entering ? 1 : -1));
-      if (cubes && next) { cubes = next; continue; }
-      Medium to = next ? FROZEN : o.y < level(std::hypot(o.x, o.z)) ? DRINK : AIR;
-      Vec n = unit(hit.n + Vec{noise(o * 24), noise(o * 24 + Vec{9, 2, 4}), noise(o * 24 + Vec{3, 7, 1})} * 0.05);
-      if (to == medium) { cubes = next; continue; }
-      if (cross(d, n, BEND[medium], BEND[to], rnd)) { medium = to; cubes = next; } else straight = false;
-      continue;
-    }
     int next = max(0, sheets + (entering ? 1 : -1));
     if (sheets && next) { sheets = next; continue; }
     Medium to = next ? PLASTIC : rings[hit.index].wet ? DRINK : AIR;
@@ -519,7 +460,7 @@ static Light follow(Vec o, Vec d, Random& rnd) {
     double side = hit.g.x * o.x + hit.g.z * o.z + hit.g.y * 0.3 > 0 ? WAVER : -WAVER;
     Vec n = unit(hit.n + Vec{noise(w), noise(w + Vec{5, 1, 8}), noise(w + Vec{2, 6, 3})} * side);
     if (dot(n, d) * dot(hit.g, d) <= 0) n = hit.g;
-    if (cross(d, n, BEND[medium], BEND[to], rnd)) { medium = to; sheets = next; } else straight = false;
+    if (cross(d, n, BEND[medium], BEND[to], rnd)) { medium = to; sheets = next; } else { straight = false; mirrored = true; }
   }
   return result;
 }
@@ -530,7 +471,7 @@ int main(int count, char** words) {
   if (count < 2) { std::puts("Say where to save the picture, for example: boba desk.pam"); return 1; }
   const bool phone = count > 2 && std::string(words[2]) == "phone";
   const int samples = count > 3 ? std::atoi(words[3]) : 400;
-  buildCup(); buildLid(); buildSurface(); buildIce(); buildJelly();
+  buildCup(); buildLid(); buildSurface(); buildJelly();
   buildNodes(0, rings.size());
   buildLookups();
   draw(words[1], {phone ? Vec{-0.4, 6.35, 11.15} : Vec{-2.87, 3.9, 13.2}, {0.03, 1.12, 0}, 1.24, 2.44, phone ? 280.0 : 400.0, samples}, follow);
