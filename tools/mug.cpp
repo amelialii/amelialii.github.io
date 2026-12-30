@@ -1,5 +1,5 @@
 // Draws the mug picture with the light it shares with the boba. The finish is
-// matte and the heart is plain, so the mug fits beside the velvet cats.
+// matte and the milk is soft, so the mug fits beside the velvet cats.
 //
 //   clang++ -O3 -ffast-math -fno-finite-math-only -march=native -std=c++20 tools/mug.cpp -o /tmp/mug
 //   /tmp/mug /tmp/mug.pam && cwebp -near_lossless 40 /tmp/mug.pam -o src/desk/assets/mug.webp
@@ -9,10 +9,10 @@
 
 static const double HEIGHT = 1.12, RADIUS = 0.42, WALL = 0.066, FLOOR = 0.1, COFFEE = HEIGHT - 0.034;
 static const double GLAZE_ROUGHNESS = 0.26, COFFEE_ROUGHNESS = 0.32, GLAZE_SHINE = 0.04, COFFEE_SHINE = 0.022, EDGE_SHINE = 0.3;
-static const Vec CERAMIC{0.6, 0.582, 0.5625}, MILK{0.86, 0.76, 0.61};
-static const Vec CREMA{0.4, 0.165, 0.045}, PALE_CREMA{0.47, 0.22, 0.07}, RIM_CREMA{0.6, 0.36, 0.16}, HEART_GLOW{0.56, 0.32, 0.14};
+static const Vec CERAMIC{0.6, 0.582, 0.5625}, MILK{0.76, 0.612, 0.432};
+static const Vec CREMA{0.4, 0.165, 0.045}, PALE_CREMA{0.47, 0.22, 0.07}, RIM_CREMA{0.6, 0.36, 0.16};
 static double turnCos, turnSin;
-static Vec toEye;
+static Vec tipWay;
 
 // ---- the shape, as distances to its surface
 static double across(double a, double b) { return std::sqrt(a * a + b * b); }
@@ -65,12 +65,14 @@ static double reach(Vec o, Vec d) {
 }
 
 // ---- the colors
-// Drawn tall, because the desk view flattens it back into a heart.
+// The coffee, with a poured heart: a pulled tail, and a faint line inside its top.
 static Vec latte(Vec p) {
-  double right = p.x * toEye.z - p.z * toEye.x, toward = p.x * toEye.x + p.z * toEye.z, r = across(p.x, p.z);
-  double x = right / 0.15, y = (0.02 - toward) / 0.18, inside = 1 - across(x, y - 1.15 * std::sqrt(std::abs(x)));
+  double side = p.x * tipWay.z - p.z * tipWay.x, down = p.x * tipWay.x + p.z * tipWay.z, r = across(p.x, p.z);
+  double y = (0.062 - down) / 0.19, x = side / 0.178 / (1 - 0.3 * smooth(-0.3, 0.9, -y));
+  double inside = 1 - across(x, y - 0.8 * std::sqrt(across(x, 0.04)));
+  double line = 0.3 * (1 - smooth(0, 0.05, std::abs(inside - 0.27))) * smooth(0, 0.9, y);
   Vec crema = mix(mix(CREMA, PALE_CREMA, smooth(0.16, 0.32, r)), RIM_CREMA, smooth(0.325, 0.354, r));
-  return mix(mix(crema, HEART_GLOW, 0.6 * smooth(-0.22, 0, inside)), MILK, smooth(-0.05, 0.05, inside));
+  return mix(crema, MILK, smooth(-0.06, 0.14, inside) * (1 - line));
 }
 
 // A little less light from the right gives the white mug a soft shaded side.
@@ -139,7 +141,7 @@ int main(int count, char** words) {
   const double turn = -0.45;
   const Vec eye{3, 11.1, 11.45};
   turnCos = std::cos(turn); turnSin = std::sin(turn);
-  toEye = inward(unit({eye.x, 0, eye.z}));
+  tipWay = inward(unit({0.178, 0, 1}));
   cardStrength = 0;
   draw(words[1], {eye, {0.165, 0.555, 0}, 1.24, 1.42, 400, samples}, follow);
 }
