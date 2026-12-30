@@ -73,6 +73,7 @@ export async function buildDesk(renderer, arrangement) {
     place(createBoba(), arrangement.boba),
     place(cats.group, arrangement.cats),
   );
+  cats.paintFur(renderer, scene, arrangement.camera);
   return { scene, macbook, cats };
 }
 

@@ -1,84 +1,256 @@
 import * as THREE from 'three';
-import { canvasTexture, contactShadow, physical, verticalGradient } from '../kit.js';
-import { blend, capsule, ellipsoid, mix, ramp, sculptGeometry } from './sculpt.js';
+import { contactShadow, physical } from '../kit.js';
+import { blend, capsule, ellipsoid, mix, ramp, reshape, sculptGeometry } from './sculpt.js';
 import { createVelvet, glslColor } from './velvet.js';
 
-const BODY_CELL = 0.022;
-const HEAD_CELL = 0.0125;
-const TAIL_RADIUS = 0.125;
-const TAIL_SEGMENTS = 32;
-const EYE_RADIUS = 0.175;
-const EYE_SUNK = 0.138;
-const LID_OPEN = -0.75;
-const SKULL = [0.56, 0.42, 0.45];
-const EAR = { from: [0.29, 0.18], to: [0.5, 0.78], radius: 0.31, tipRadius: 0.055 };
-const SCOOP = { from: [0.32, 0.3], to: [0.475, 0.7], radius: 0.2, tipRadius: 0.028 };
-const MUZZLE = { y: -0.26, width: 0.33, height: 0.17 };
+const BODY_CELL = 0.025;
+const HEAD_CELL = 0.016;
+const EYE_RADIUS = 0.14;
+const LID_RADIUS = 0.0115;
+const EYE_POS = [0.255, 0.032];
+const HEAD_FLOOR = -0.275;
+const SKULL = [0.58, 0.426, 0.45];
+const EAR = { from: [0.285, 0.19], to: [0.486, 0.615], radius: 0.286, tipRadius: 0.061 };
+const SCOOP = { from: [0.345, 0.26], to: [0.48, 0.575], radius: 0.177, tipRadius: 0.048 };
 
 const COATS = {
-  tuxedo: { base: '#151312', white: '#fbf7f0', ear: '#e8a3a0', nose: '#e8a09b', eye: '#d3dc4a', eyeRim: '#97a82c' },
-  ginger: { base: '#dd7f2a', white: '#fffaf2', ear: '#f6b9ad', nose: '#ee9f94', eye: '#e6c043', eyeRim: '#b98a26' },
+  tabby: {
+    name: 'tabby',
+    base: '#6a5d52',
+    stripe: '#14110f',
+    warm: '#8a735c',
+    white: '#f6f2eb',
+    ear: '#f79f9c',
+    earDeep: '#a75462',
+    earBlur: 0.059,
+    nose: '#e37678',
+    mottle: 0.25,
+    edgeShade: 0.44,
+    sheen: [0.068, 0.068, 0.068],
+    sheenTint: 0.403,
+    warmth: [1, 1, 1],
+    whiteWarmth: [1, 1, 1],
+    pileWarmth: [1, 1, 1],
+    stripeStrength: 0.92,
+    bodyStripeStrength: 0.7,
+    stripeFrequency: 18,
+    sockLine: 0.918,
+    tailTip: 1,
+  },
+  ginger: {
+    name: 'ginger',
+    base: '#e0a670',
+    stripe: '#c17a45',
+    warm: '#eec08d',
+    white: '#fffaf3',
+    ear: '#f4b7ae',
+    earDeep: '#dc8d84',
+    earBlur: 0.026,
+    nose: '#e8837a',
+    mottle: 0.12,
+    edgeShade: 0.1,
+    sheen: [0.26, 0.21, 0.15],
+    sheenTint: 0.4,
+    warmth: [0.40, 0.57, 0.76],
+    whiteWarmth: [0.45, 0.54, 0.63],
+    pileWarmth: [0.85, 1.1, 1.4],
+    stripeStrength: 0.8,
+    bodyStripeStrength: 0.6,
+    stripeFrequency: 13,
+    sockLine: 0.93,
+    tailTip: 0.75,
+  },
+};
+
+// Widths are shares of the full sculpted shape.
+const BUILDS = {
+  sturdy: { jaw: 0.85, crown: 0.89, chest: 0.86, hips: 0.78, back: 0.95, tail: 0.122 },
+  slender: { jaw: 0.75, crown: 0.84, chest: 0.76, hips: 0.62, back: 0.86, tail: 0.095 },
 };
 
 const TAILS = {
-  up: [[0.3, 0.22, -1.2], [0.66, 0.26, -1.34], [0.86, 0.62, -1.3], [0.84, 1.02, -1.18]],
-  curl: [[0.35, 0.15, -1.15], [0.66, 0.14, -0.85], [0.7, 0.13, -0.3], [0.6, 0.13, 0.15]],
+  up: [[0.32, 0.20, -0.88], [0.73, 0.165, -0.59], [0.97, 0.26, -0.48], [1.09, 0.475, -0.405]],
+  curl: [[0.36, 0.18, -0.92], [0.66, 0.15, -0.65], [0.67, 0.14, -0.22], [0.56, 0.14, 0.22]],
 };
-
-const NO_WHITE = '#000000';
-const shade = new THREE.Color();
 
 const carve = (solid, hole, softness) => {
   const overlap = Math.max(softness - Math.abs(solid + hole), 0) / softness;
   return Math.max(solid, -hole) + overlap * overlap * softness * 0.25;
 };
 
-const cone = (side, { from, to, radius, tipRadius }) => (
-  capsule([side * from[0], from[1], 0], [side * to[0], to[1], 0], radius, tipRadius)
-);
+// Join the round base and tip along their common tangent for a smooth ear rim.
+function cone(side, { from, to, radius, tipRadius }) {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const length = Math.hypot(dx, dy);
+  const slope = (radius - tipRadius) / length;
+  const taper = Math.sqrt(1 - slope * slope);
+  return (x, y, z) => {
+    const px = side * x - from[0];
+    const py = y - from[1];
+    const along = (px * dx + py * dy) / length;
+    const radial = Math.hypot((px * dy - py * dx) / length, z);
+    const tangent = along * taper - radial * slope;
+    if (tangent < 0) return Math.hypot(radial, along) - radius;
+    if (tangent > length * taper) return Math.hypot(radial, along - length) - tipRadius;
+    return radial * taper + along * slope - radius;
+  };
+}
 
 const ear = (side) => {
   const shell = cone(side, EAR);
   const scoop = cone(side, SCOOP);
-  return (x, y, z) => carve(shell(x, y, (z + 0.04) * 2.4) * 0.45, scoop(x, y, (z - 0.058) * 1.5) * 0.6, 0.035);
+  return (x, y, z) => carve(shell(x, y, (z + 0.01) * 2.0) * 0.45, scoop(x, y, (z - 0.095) * 1.5) * 0.58, 0.045);
 };
 
 const glsl = (values) => `vec${values.length}(${values.map((value) => value.toFixed(4)).join(', ')})`;
 
-const faceMarkings = (earLining) => `
-  vec2 halfFace = vec2(abs(vSkin.x), vSkin.y);
-  vec2 earAxis = ${glsl(SCOOP.to.map((value, axis) => value - SCOOP.from[axis]))};
-  float alongEar = clamp(dot(halfFace - ${glsl(SCOOP.from)}, earAxis) / dot(earAxis, earAxis), 0., 1.);
-  float lining = length(halfFace - ${glsl(SCOOP.from)} - earAxis * alongEar)
-    - mix(${(SCOOP.radius * 0.86).toFixed(4)}, ${(SCOOP.tipRadius * 0.6).toFixed(4)}, alongEar);
-  float aboveSkull = length(vSkin / ${glsl(SKULL)}) - 1.;
-  coat = mix(coat, ${glslColor(earLining)},
-    (1. - smoothstep(-.035, .005, lining)) * smoothstep(-.1, -.07, vSkin.z) * (1. - smoothstep(.04, .09, vSkin.z))
-      * smoothstep(.03, .12, aboveSkull));
-  float blazeWidth = .03 + .2 * (1. - smoothstep(-.16, 0., vSkin.y));
-  float blaze = (1. - smoothstep(-.012, .012, halfFace.x - blazeWidth)) * (1. - smoothstep(.2, .34, vSkin.y));
-  float muzzle = 1. - smoothstep(.94, 1.06, length(
-    vec2(vSkin.x / ${MUZZLE.width.toFixed(4)}, (vSkin.y - ${MUZZLE.y.toFixed(4)}) / ${MUZZLE.height.toFixed(4)})
-  ));
-  whiteness = max(blaze, muzzle) * smoothstep(0., .16, vSkin.z);`;
+// Mirror the main markings, then vary their edges on either side of the nose.
+const foreheadStripes = `
+  float front = smoothstep(-0.05, 0.245, vSkin.z);
+  float x = halfFace.x + warp * 1.4;
+  float y = halfFace.y + furEdge;
 
-const headShape = blend([
+  // Taper the forehead stripes toward the nose and curve them over the head.
+  float rise = smoothstep(0.105, 0.40, y);
+  float stem = abs(x - (0.047 + 0.033 * rise));
+  float fork = abs(x - (0.166 - 0.036 * rise));
+  float center = 1.0 - smoothstep(0.002, 0.021 + 0.033 * rise, stem);
+  float outer = 1.0 - smoothstep(0.004, 0.031 + 0.042 * rise, fork);
+  float temple = 1.0 - smoothstep(0.004, 0.035 + rise * 0.013, abs(x - (0.26 + 0.37 * (y - 0.20))));
+  float crown = max(center * smoothstep(0.13, 0.283, y), outer * smoothstep(0.125, 0.246, y));
+  crown = max(crown, temple * smoothstep(0.184, 0.28, y) * 0.85);
+`;
+
+const tabbyFace = `
+  ${foreheadStripes}
+  // The upper cheek stripe starts at the outer corner of each eye.
+  float sweep = x - 0.36;
+  float wing = 1.0 - smoothstep(0.006, 0.04, abs(y - 0.072 + sweep * (0.31 + sweep * 1.95)));
+  float bar = 1.0 - smoothstep(0.003, 0.035, abs(y + 0.004 + sweep * 0.62));
+  float cheeks = max(wing, bar * 0.76) * smoothstep(0.34, 0.405, x) * (1.0 - smoothstep(0.47, 0.58, x));
+  float tear = length(vec2(x - 0.116 + 0.28 * y, (y + 0.038) * 0.41));
+  float liner = 1.0 - smoothstep(0.013, 0.039, tear);
+  coat = mix(coat, stripeColor, max(max(crown, cheeks) * 0.94, liner) * front);
+
+  // Leave the dark tear lines intact as the white spreads under both eyes.
+  float bridge = 0.11 - 0.089 * smoothstep(-0.074, 0.212, halfFace.y);
+  float blaze = (1.0 - smoothstep(bridge - 0.033, bridge + 0.028, halfFace.x + warp * 0.55))
+    * (1.0 - smoothstep(0.05, 0.193, halfFace.y + warp));
+  float underEye = y + 0.036 + 0.05 * smoothstep(0.12, 0.39, x);
+  float whiteCheeks = (1.0 - smoothstep(-0.049, 0.045, underEye)) * smoothstep(0.14, 0.19, eyeDist);
+  whiteCheeks *= 1.0 - smoothstep(0.50, 0.66, halfFace.x + warp);
+  whiteness = max(blaze, whiteCheeks) * smoothstep(-0.14, 0.15, vSkin.z);
+`;
+
+const gingerFace = (coat) => `
+  ${foreheadStripes}
+  coat = mix(coat, stripeColor, crown * front * ${coat.stripeStrength.toFixed(2)});
+
+  // A thin blaze opens into white cheeks just under the closed eyes.
+  float blazeHalf = 0.012 + 0.088 * smoothstep(0.24, -0.06, vSkin.y) + warp;
+  float blaze = (1.0 - smoothstep(-0.018, 0.018, halfFace.x - blazeHalf))
+    * (1.0 - smoothstep(0.17, 0.27, vSkin.y + warp));
+  float cheekLine = vSkin.y + furEdge + 0.075 + 0.075 * smoothstep(0.10, 0.52, halfFace.x)
+    - 0.05 * smoothstep(0.16, 0.08, halfFace.x);
+  float whiteCheeks = 1.0 - smoothstep(-0.022, 0.022, cheekLine);
+  whiteness = max(blaze, whiteCheeks) * smoothstep(-0.10, 0.12, vSkin.z);
+`;
+
+const faceMarkings = (coat, asleep, side) => `
+  vec2 halfFace = vec2(abs(vSkin.x), vSkin.y);
+  float eyeDist = length(halfFace - ${glsl(EYE_POS)});
+  float warp = furEdge * 0.65;
+
+  ${coat.name === 'tabby' ? tabbyFace : gingerFace(coat)}
+  ${asleep ? '' : `
+  furClear = (1.0 - smoothstep(${(EYE_RADIUS * 0.88).toFixed(4)}, ${EYE_RADIUS.toFixed(4)}, eyeDist))
+    * smoothstep(0.16, 0.30, vSkin.z);`}
+
+  // Soft occlusion where the cheeks rest against each other and the paws.
+  float neighbor = length(vSkin - vec3(${(-side * 0.72).toFixed(2)}, 0.02, 0.08));
+  float paw = length(vec3(halfFace, vSkin.z) - vec3(0.48, -0.22, 0.37));
+  contact *= mix(0.27, 1.0, smoothstep(0.055, 0.34, neighbor));
+  contact *= mix(0.46, 1.0, smoothstep(0.10, 0.29, paw));
+
+  // Fade from rosy suede to fur along the rim.
+  vec2 earAxis = ${glsl(SCOOP.to.map((value, axis) => value - SCOOP.from[axis]))};
+  float alongEar = clamp(dot(halfFace - ${glsl(SCOOP.from)}, earAxis) / dot(earAxis, earAxis), 0.0, 1.0);
+  float lining = length(halfFace - ${glsl(SCOOP.from)} - earAxis * alongEar)
+    - mix(${(SCOOP.radius * 0.90).toFixed(4)}, ${(SCOOP.tipRadius * 0.72).toFixed(4)}, alongEar);
+  float aboveSkull = length(vSkin / ${glsl(SKULL)}) - 1.0;
+  earZone = (1.0 - smoothstep(-${coat.earBlur.toFixed(3)}, 0.008, lining + warp * 0.5))
+    * smoothstep(-0.082, -0.04, vSkin.z) * (1.0 - smoothstep(0.07, 0.13, vSkin.z))
+    * smoothstep(0.032, 0.22, aboveSkull);
+  // Recessed ear folds catch less of the edge light.
+  float recess = (1.0 - smoothstep(0.0, 0.065, lining)) * (1.0 - smoothstep(0.095, 0.20, vSkin.z));
+  edgeLight *= 1.0 - 0.89 * recess;
+  vec3 innerPink = mix(${glslColor(coat.earDeep)}, ${glslColor(coat.ear)}, smoothstep(0.16, 0.92, alongEar));
+  coat = mix(coat, innerPink, earZone);
+  whiteness *= (1.0 - earZone);
+`;
+
+const bodyMarkings = (coat) => `
+  float bodyWarp = (fbm3(vSkin * 6.5 + vec3(1.2, 0.4, 3.1)) - 0.5) * 2.2;
+  float spineStripe = (1.0 - smoothstep(0.06, 0.22, abs(vSkin.x) + furEdge)) * smoothstep(0.50, 0.76, vSkin.y);
+  float bands = vSkin.z * ${coat.stripeFrequency.toFixed(1)} + vSkin.y * 4.5 + abs(vSkin.x) * 3.8 + bodyWarp;
+  float archStripes = smoothstep(0.18, 0.88, sin(bands));
+  float backMask = smoothstep(0.30, 0.54, vSkin.y) * (1.0 - smoothstep(0.32, 0.56, vSkin.z));
+  float haunchMask = (1.0 - smoothstep(-0.52, -0.22, vSkin.z)) * smoothstep(0.18, 0.40, vSkin.y);
+  float bodyTabby = clamp(max(archStripes * max(backMask, haunchMask), spineStripe * 0.72), 0.0, 1.0)
+    * ${coat.bodyStripeStrength.toFixed(2)};
+  coat = mix(coat, stripeColor, bodyTabby);
+
+  // Soften the shadow of the head across the shoulders and wrists.
+  float fromHead = length((vSkin - vec3(0.0, 0.28, 0.53)) / vec3(0.64, 0.45, 0.46));
+  contact *= mix(0.43, 1.0, smoothstep(0.92, 1.49, fromHead));
+
+  // White socks and chest
+  float sockLine = ${coat.sockLine.toFixed(3)} + furEdge + vSkin.y * 0.45;
+  float whitePaws = smoothstep(sockLine, sockLine + 0.065, vSkin.z) * (1.0 - smoothstep(0.24, 0.36, vSkin.y + furEdge * 0.4));
+  float chestBib = (1.0 - smoothstep(0.18, 0.29, abs(vSkin.x) + furEdge))
+    * smoothstep(0.18, 0.44, vSkin.z) * (1.0 - smoothstep(0.46, 0.62, vSkin.y));
+  whiteness = max(whitePaws, chestBib);
+`;
+
+const tailMarkings = (coat) => `
+  float along = vAlong;
+  float ringWave = sin(along * 22.0 + furEdge * 22.0);
+  float rings = smoothstep(0.12, 0.84, ringWave) * (0.45 + 0.55 * smoothstep(0.0, 0.32, along));
+  float darkTip = smoothstep(0.76, 0.96, along) * ${coat.tailTip.toFixed(2)};
+  coat = mix(coat, stripeColor, max(rings, darkTip) * ${coat.stripeStrength.toFixed(2)});
+  whiteness = 0.0;
+`;
+
+const skull = blend([
   [ellipsoid(0, 0, 0, ...SKULL), 0.01],
-  [ellipsoid(0.25, -0.11, 0.06, 0.33, 0.29, 0.36), 0.22],
-  [ellipsoid(-0.25, -0.11, 0.06, 0.33, 0.29, 0.36), 0.22],
-  [ellipsoid(0, -0.15, 0.33, 0.2, 0.13, 0.15), 0.16],
-  [ear(1), 0.05],
-  [ear(-1), 0.05],
+  [ellipsoid(0.26, -0.10, 0.08, 0.36, 0.26, 0.35), 0.21],
+  [ellipsoid(-0.26, -0.10, 0.08, 0.36, 0.26, 0.35), 0.21],
+  [ellipsoid(0, -0.125, 0.30, 0.21, 0.13, 0.12), 0.17],
+  [ear(1), 0.118],
+  [ear(-1), 0.118],
+]);
+// Round the transition from the cheeks to the flat underside of the chin.
+const headShape = (x, y, z) => carve(skull(x, y, z), y - HEAD_FLOOR, 0.10);
+
+// The paws hug the outside of the cheeks and sit just ahead of the chin.
+const paw = (side) => blend([
+  [ellipsoid(side * 0.482, 0.078, 0.90, 0.166, 0.13, 0.193), 0.035],
+  [ellipsoid(side * 0.39, 0.07, 1.00, 0.064, 0.085, 0.105), 0.04],
+  [ellipsoid(side * 0.482, 0.07, 1.019, 0.069, 0.093, 0.109), 0.04],
+  [ellipsoid(side * 0.574, 0.07, 1.00, 0.064, 0.085, 0.105), 0.04],
 ]);
 
 const bodyShape = blend([
-  [ellipsoid(0, 0.42, -0.3, 0.55, 0.45, 0.8), 0.01],
-  [ellipsoid(0, 0.5, -0.82, 0.6, 0.5, 0.52), 0.25],
-  [capsule([0.37, 0.12, 0.3], [0.39, 0.105, 1.02], 0.14, 0.125), 0.12],
-  [capsule([-0.37, 0.12, 0.3], [-0.39, 0.105, 1.02], 0.14, 0.125), 0.12],
-], 0.004);
-
-const paintPaws = (x, y, z) => `#${shade.setScalar(ramp(0.62, 0.74, z) * ramp(0.36, 0.28, y)).getHexString()}`;
+  [ellipsoid(0, 0.32, -0.21, 0.60, 0.35, 0.76), 0.01],
+  [ellipsoid(0, 0.345, -0.57, 0.665, 0.375, 0.59), 0.20],
+  [capsule([0.44, 0.29, 0.05], [0.49, 0.16, 0.42], 0.21, 0.175), 0.14],
+  [capsule([-0.44, 0.29, 0.05], [-0.49, 0.16, 0.42], 0.21, 0.175), 0.14],
+  [capsule([0.49, 0.16, 0.40], [0.48, 0.085, 0.84], 0.17, 0.137), 0.10],
+  [capsule([-0.49, 0.16, 0.40], [-0.48, 0.085, 0.84], 0.17, 0.137), 0.10],
+  [paw(1), 0.065],
+  [paw(-1), 0.065],
+], 0.002);
 
 const once = (create) => {
   let result;
@@ -86,12 +258,21 @@ const once = (create) => {
 };
 
 const headGeometry = once(() => sculptGeometry(headShape, {
-  min: [-0.7, -0.48, -0.56], max: [0.7, 0.9, 0.6], cell: HEAD_CELL, paint: () => NO_WHITE,
+  min: [-0.76, -0.32, -0.54], max: [0.76, 0.72, 0.58], cell: HEAD_CELL,
 }));
 
 const bodyGeometry = once(() => sculptGeometry(bodyShape, {
-  min: [-0.72, -0.02, -1.42], max: [0.72, 1.06, 1.2], cell: BODY_CELL, paint: paintPaws,
+  min: [-0.75, -0.04, -1.25], max: [0.75, 0.90, 1.18], cell: BODY_CELL,
 }));
+
+const bendHead = ({ jaw, crown }) => (point) => (
+  point.setX(point.x * mix(jaw, crown, ramp(-0.25, 0.30, point.y)))
+);
+
+const bendBody = ({ hips, chest, back }) => (point) => {
+  const front = ramp(-0.35, 0.45, point.z);
+  return point.set(point.x * mix(hips, chest, front), point.y * mix(back, 1, front), point.z);
+};
 
 function onFace(x, y) {
   let z = 1;
@@ -103,116 +284,249 @@ function onFace(x, y) {
   return new THREE.Vector3(x, y, z);
 }
 
-const lift = (point, amount) => point.setZ(point.z + amount);
 const strand = (points, radius, material) => new THREE.Mesh(
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, radius, 8), material,
 );
-const ball = (radius, material, ...arc) => new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 32, ...arc), material);
+const ball = (radius, material) => new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 24), material);
 
-function createOpenEye(side, coat) {
-  const eye = new THREE.Group();
-  const gaze = new THREE.Group();
-  const cap = (angle) => [0, Math.PI * 2, 0, angle];
-  const flat = (options) => new THREE.MeshBasicMaterial({ toneMapped: false, ...options });
-  const irisColors = canvasTexture(4, 64, (context, w, h) => {
-    context.fillStyle = verticalGradient(context, h, [[0, coat.eye], [0.5, coat.eye], [0.82, coat.eyeRim]]);
-    context.fillRect(0, 0, w, h);
+// Continue the tail curve into a hemisphere to round off the tip.
+function buildSmoothTailGeometry(points, radiusFrom, radiusTo) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const segs = 44;
+  const radSegs = 24;
+  const capRings = 8;
+  const frames = curve.computeFrenetFrames(segs, false);
+  const positions = [];
+  const skin = [];
+  const indices = [];
+  const v = new THREE.Vector3();
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const center = curve.getPointAt(t);
+    const radius = mix(radiusFrom, radiusTo, t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    for (let j = 0; j <= radSegs; j++) {
+      const a = (j / radSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      v.copy(center).addScaledVector(N, radius * ca).addScaledVector(B, radius * sa);
+      positions.push(v.x, v.y, v.z);
+      skin.push(v.x, v.y, v.z, t);
+    }
+  }
+
+  const endCenter = curve.getPointAt(1);
+  const endT = frames.tangents[segs];
+  const endN = frames.normals[segs];
+  const endB = frames.binormals[segs];
+  for (let k = 1; k <= capRings; k++) {
+    const phi = (k / capRings) * (Math.PI / 2);
+    const ringR = radiusTo * Math.cos(phi);
+    const forward = radiusTo * Math.sin(phi);
+    for (let j = 0; j <= radSegs; j++) {
+      const a = (j / radSegs) * Math.PI * 2;
+      v.copy(endCenter)
+        .addScaledVector(endT, forward)
+        .addScaledVector(endN, ringR * Math.cos(a))
+        .addScaledVector(endB, ringR * Math.sin(a));
+      positions.push(v.x, v.y, v.z);
+      skin.push(v.x, v.y, v.z, 1);
+    }
+  }
+
+  const totalRings = segs + capRings;
+  const stride = radSegs + 1;
+  for (let i = 0; i < totalRings; i++) {
+    for (let j = 0; j < radSegs; j++) {
+      const a = i * stride + j;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      indices.push(a, d, b, d, c, b);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('skin', new THREE.Float32BufferAttribute(skin, 4));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Paint the iris in local x/y on a shallow dome. Both eyes share the same
+// gaze so the pupils move together while the highlights stay on the glass.
+function eyeMaterial(gaze, blink) {
+  return new THREE.ShaderMaterial({
+    uniforms: { gaze: { value: gaze }, blink },
+    vertexShader: `
+      varying vec2 vEye;
+      void main() {
+        vEye = position.xy / ${EYE_RADIUS.toFixed(4)};
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec2 gaze;
+      uniform float blink;
+      varying vec2 vEye;
+
+      float disk(vec2 p) {
+        float d = length(p);
+        float edge = max(fwidth(d) * 0.52, 0.005);
+        return 1.0 - smoothstep(1.0 - edge, 1.0 + edge, d);
+      }
+
+      void main() {
+        float radius = length(vEye);
+        float light = 1.0 - smoothstep(-0.4, 0.97, vEye.y);
+        vec3 iris = mix(${glslColor('#e9980c')}, ${glslColor('#ffcf46')}, light);
+        iris = mix(iris, ${glslColor('#bd5b08')}, smoothstep(0.65, 1.0, radius) * 0.48);
+        iris *= 1.0 - smoothstep(0.88, 0.986, radius) * 0.99;
+
+        vec3 pupil = mix(${glslColor('#09080c')}, ${glslColor('#2b2931')}, smoothstep(0.0, 0.85, vEye.y));
+        vec3 eye = mix(iris, pupil, disk((vEye - gaze) / vec2(0.508, 0.691)));
+        float glint = disk((vEye - vec2(-0.29, 0.48) - gaze * 0.38) / vec2(0.108, 0.127));
+        // Two curved lids close over the iris without distorting the pupil.
+        float crease = (vEye.x * vEye.x - 1.0) * 0.20;
+        float gap = abs(vEye.y - crease * blink);
+        float lid = smoothstep(1.0 - blink, 1.045 - blink, gap);
+        if (lid >= 1.0) discard;
+        eye = mix(eye, vec3(1.0), glint);
+        gl_FragColor = vec4(mix(eye, vec3(0.003), max(lid, smoothstep(0.84, 0.99, blink))), 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
   });
-  const iris = ball(EYE_RADIUS + 0.0015, flat({ map: irisColors }), ...cap(0.8));
-  const pupil = ball(EYE_RADIUS + 0.003, flat({ color: '#0c0909' }), ...cap(0.37));
-  iris.rotation.x = Math.PI / 2;
-  pupil.rotation.x = Math.PI / 2;
-  gaze.add(iris, pupil);
-  const sparkle = ball(0.02, flat({ color: '#fff' }));
-  sparkle.position.set(-0.038, 0.042, EYE_RADIUS - 0.004);
-  const lid = ball(
-    EYE_RADIUS + 0.006, physical({ color: coat.base, roughness: 1, side: THREE.DoubleSide }), ...cap(Math.PI / 2),
-  );
-  lid.rotation.x = LID_OPEN;
-  lid.visible = false;
-  eye.add(ball(EYE_RADIUS, flat({ color: coat.eyeRim })), gaze, sparkle, lid);
-  eye.position.copy(lift(onFace(side * 0.235, 0.03), -EYE_SUNK));
-  eye.rotation.y = side * 0.26;
-  return { eye, lid, gaze };
 }
 
-function createClosedEye(side, material) {
+function createOpenEye(side, material, place) {
+  const eye = ball(EYE_RADIUS, material);
+  eye.position.copy(place(side * EYE_POS[0], EYE_POS[1], 0.006));
+  eye.rotation.set(-0.16, 0.080 + side * 0.18, 0);
+  eye.scale.z = 0.60;
+  return eye;
+}
+
+function createClosedEye(side, material, place) {
   const points = [-1, -0.55, 0, 0.55, 1].map((t) => (
-    lift(onFace(side * 0.235 + t * 0.088, 0.045 - (1 - t * t) * 0.045), 0.004)
+    place(side * EYE_POS[0] + t * 0.115, EYE_POS[1] - 0.023 - (1 - t * t) * 0.042, 0.012)
   ));
-  return strand(points, 0.0095, material);
+  const lid = strand(points, LID_RADIUS, material);
+  for (const point of [points[0], points.at(-1)]) {
+    const end = new THREE.Mesh(new THREE.SphereGeometry(LID_RADIUS, 10, 8), material);
+    end.position.copy(point);
+    lid.add(end);
+  }
+  return lid;
 }
 
-function createFace(coat, asleep) {
+function createFace(coat, asleep, outside, bend) {
   const group = new THREE.Group();
-  const lids = [];
-  const gazes = [];
-  const ink = physical({ color: '#2a1f1c', roughness: 0.4 });
-  const whisker = physical({ color: '#f4f0ea', roughness: 0.5 });
-  const nose = ball(0.03, physical({ color: coat.nose, roughness: 0.3, clearcoat: 0.5 }));
-  nose.scale.set(1.3, 0.8, 0.7);
-  nose.position.copy(lift(onFace(0, -0.115), 0.002));
+  const place = (x, y, lift = 0) => {
+    const point = bend(onFace(x, y));
+    return point.setZ(point.z + lift);
+  };
+  const blink = { value: 0 };
+  const gaze = new THREE.Vector2();
+  const material = asleep ? physical({ color: '#2b170f', roughness: 0.85 }) : eyeMaterial(gaze, blink);
+  const whisker = new THREE.MeshBasicMaterial({
+    color: '#e2dbd7', vertexColors: true, transparent: true, opacity: 0.54, depthWrite: false, toneMapped: false,
+  });
+
+  const nose = ball(0.029, physical({ color: coat.nose, roughness: 0.56 }));
+  const vertices = nose.geometry.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    vertices.setX(i, vertices.getX(i) * (1 + vertices.getY(i) * 17));
+  }
+  nose.geometry.computeVertexNormals();
+  nose.scale.set(1.34, 0.85, 0.58);
+  nose.position.copy(place(0, -0.126, 0.014));
   group.add(nose);
 
   for (const side of [1, -1]) {
     if (asleep) {
-      group.add(createClosedEye(side, ink));
+      group.add(createClosedEye(side, material, place));
     } else {
-      const { eye, lid, gaze } = createOpenEye(side, coat);
-      lids.push(lid);
-      gazes.push(gaze);
-      group.add(eye);
+      group.add(createOpenEye(side, material, place));
     }
-    for (const spread of [-0.02, 0.025]) {
-      const root = onFace(side * 0.3, -0.17 + spread);
-      group.add(strand([
+    for (const spread of [-0.024, 0.016]) {
+      const root = place(side * 0.344, -0.104 + spread);
+      const outer = side === outside;
+      const reach = outer ? 0.83 : 0.586;
+      const arch = outer ? 0.075 : 0.048;
+      const hair = strand([
         root,
-        new THREE.Vector3(side * 0.52, -0.17 + spread * 2.4, root.z + 0.01),
-        new THREE.Vector3(side * 0.72, -0.23 + spread * 4.4, root.z - 0.1),
-      ], 0.0028, whisker));
+        bend(new THREE.Vector3(side * (0.345 + reach) * 0.5, -0.105 + arch + spread * 1.8, root.z + 0.043)),
+        bend(new THREE.Vector3(side * reach, -0.06 + spread * 3.1, root.z - 0.012)),
+      ], 0.0026, whisker);
+      // Fade toward the tip of the whisker.
+      const { position, uv } = hair.geometry.attributes;
+      const tint = new Float32Array(position.count * 4).fill(1);
+      for (let i = 0; i < position.count; i++) {
+        tint[i * 4 + 3] = 1 - uv.getX(i) ** 2;
+      }
+      hair.geometry.setAttribute('color', new THREE.BufferAttribute(tint, 4));
+      hair.renderOrder = 2;
+      group.add(hair);
     }
   }
-  return { group, lids, gazes };
+  return { group, blink, gaze };
 }
 
-function createTail(side, coat, path) {
-  const root = new THREE.Vector3(side * path[0][0], path[0][1], path[0][2]);
-  const curve = path.map(([x, y, z]) => new THREE.Vector3(side * x, y, z).sub(root));
-  const points = new THREE.CatmullRomCurve3(curve).getPoints(TAIL_SEGMENTS);
-  const radiusAt = (i) => mix(TAIL_RADIUS, TAIL_RADIUS * 0.9, i / TAIL_SEGMENTS);
-  const shape = blend(points.slice(1).map((point, i) => (
-    [capsule(points[i].toArray(), point.toArray(), radiusAt(i), radiusAt(i + 1)), 0.03]
-  )));
-  const bounds = new THREE.Box3().setFromPoints(points).expandByScalar(TAIL_RADIUS * 1.5);
-  const tail = createVelvet(sculptGeometry(shape, {
-    min: bounds.min.toArray(), max: bounds.max.toArray(), cell: BODY_CELL, paint: () => NO_WHITE,
-  }), coat);
-  tail.position.copy(root);
+function createTail(side, coat, path, radius, bend) {
+  const points = path.map(([x, y, z]) => bend(new THREE.Vector3(side * x, y, z)));
+  const root = points[0].clone();
+  const curvePoints = points.map((point) => point.sub(root));
+  const geometry = buildSmoothTailGeometry(curvePoints, radius * 0.92, radius * 1.06);
+  const tail = createVelvet(geometry, coat, { markings: tailMarkings(coat), ao: 0.34 });
+  tail.group.position.copy(root);
   return tail;
 }
 
-export function createCat({ coat: coatName, side, asleep, headAt, tail: tailName }) {
+export function createCat({ coat: coatName, build: buildName, side, asleep, headAt, tail: tailName }) {
   const coat = COATS[coatName];
+  const build = BUILDS[buildName];
   const group = new THREE.Group();
   const head = new THREE.Group();
-  const body = createVelvet(bodyGeometry(), coat);
-  const tail = createTail(side, coat, TAILS[tailName]);
-  const face = createFace(coat, asleep);
-  const shadow = contactShadow(0.95, 2.1, 0.47, 0.55);
-  shadow.position.z = -0.22;
+  const bodyFur = createVelvet(reshape(bodyGeometry(), bendBody(build)), coat, {
+    markings: bodyMarkings(coat), ao: 0.36,
+  });
+  const headFur = createVelvet(reshape(headGeometry(), bendHead(build)), coat, {
+    markings: faceMarkings(coat, asleep, side), ao: 0.30,
+  });
+  const tailFur = createTail(side, coat, TAILS[tailName], build.tail, bendBody(build));
+  const face = createFace(coat, asleep, side, bendHead(build));
+  const shadow = contactShadow(1.24 * build.hips, 2.24, 0.58 * build.hips, 0.5);
+  shadow.position.z = -0.13;
+  const chin = contactShadow(0.94 * build.jaw, 0.50, 0.24, 0.46);
+  chin.position.z = 0.74;
+  for (const x of [-0.48, 0.48]) {
+    const pawShadow = contactShadow(0.35 * build.chest, 0.46, 0.17 * build.chest, 0.68);
+    pawShadow.position.set(x * build.chest, 0.002, 0.92);
+    group.add(pawShadow);
+  }
   head.position.set(...headAt);
-  head.add(createVelvet(headGeometry(), { ...coat, markings: faceMarkings(coat.ear) }), face.group);
-  group.add(body, tail, head, shadow);
+  head.add(headFur.group, face.group);
+  group.add(bodyFur.group, tailFur.group, head, shadow, chin);
 
   const setBlink = (amount) => {
-    face.lids.forEach((lid) => {
-      lid.visible = amount > 0.01;
-      lid.rotation.x = LID_OPEN + amount * 1.75;
-    });
-    face.gazes.forEach((gaze) => { gaze.visible = amount < 0.5; });
+    face.blink.value = amount;
   };
   const lookAt = (pointer) => {
-    face.gazes.forEach((gaze) => gaze.rotation.set(pointer.y * 0.14, pointer.x * 0.2, 0));
+    // Resting gaze is slightly left, so there is more room to look right.
+    face.gaze.set(-0.23 + pointer.x * (pointer.x > 0 ? 0.47 : 0.19), 0.085 - pointer.y * 0.19);
   };
-  return { group, body, tail, head, headHeight: headAt[1], setBlink, lookAt };
+  return {
+    group,
+    body: bodyFur.group,
+    tail: tailFur.group,
+    head,
+    headHeight: headAt[1],
+    velvets: [bodyFur, headFur, tailFur],
+    setBlink,
+    lookAt,
+  };
 }

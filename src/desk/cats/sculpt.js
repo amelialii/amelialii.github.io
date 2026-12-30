@@ -41,7 +41,7 @@ const EDGES = CORNERS.flatMap((_, a) => (
 ));
 const SLOPE_STEP = 0.004;
 
-export function sculptGeometry(shape, { min, max, cell, paint }) {
+export function sculptGeometry(shape, { min, max, cell }) {
   const [nx, ny, nz] = min.map((low, axis) => Math.ceil((max[axis] - low) / cell) + 1);
   const index = (i, j, k) => i + nx * (j + ny * k);
   const field = new Float32Array(nx * ny * nz);
@@ -64,9 +64,7 @@ export function sculptGeometry(shape, { min, max, cell, paint }) {
   const vertexAt = new Int32Array(nx * ny * nz).fill(-1);
   const positions = [];
   const normals = [];
-  const colors = [];
   const indices = [];
-  const color = new THREE.Color();
   const values = new Float32Array(8);
 
   const addVertex = (i, j, k) => {
@@ -91,8 +89,6 @@ export function sculptGeometry(shape, { min, max, cell, paint }) {
     vertexAt[index(i, j, k)] = positions.length / 3;
     positions.push(...point);
     normals.push(...normalAt(...point));
-    color.set(paint(...point));
-    colors.push(color.r, color.g, color.b);
   };
   for (let k = 0; k < nz - 1; k++) {
     for (let j = 0; j < ny - 1; j++) {
@@ -123,7 +119,40 @@ export function sculptGeometry(shape, { min, max, cell, paint }) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   return geometry;
+}
+
+// Bend a sculpted mesh. `skin` keeps where each point started, so the coat
+// pattern can be drawn once and bends along with the shape.
+export function reshape(geometry, warp) {
+  const { position, normal } = geometry.attributes;
+  const positions = new Float32Array(position.count * 3);
+  const normals = new Float32Array(position.count * 3);
+  const skin = new Float32Array(position.count * 4);
+  const point = new THREE.Vector3();
+  const facing = new THREE.Vector3();
+  const along = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  const slope = (tangent) => warp(point.clone().addScaledVector(tangent, SLOPE_STEP))
+    .sub(warp(point.clone().addScaledVector(tangent, -SLOPE_STEP)));
+
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i);
+    facing.fromBufferAttribute(normal, i);
+    along.set(0, 1, 0);
+    if (Math.abs(facing.y) > 0.9) along.set(1, 0, 0);
+    along.cross(facing).normalize();
+    across.crossVectors(facing, along);
+    slope(along).cross(slope(across)).normalize().toArray(normals, i * 3);
+    point.toArray(skin, i * 4);
+    warp(point).toArray(positions, i * 3);
+  }
+
+  const bent = new THREE.BufferGeometry();
+  bent.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  bent.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  bent.setAttribute('skin', new THREE.BufferAttribute(skin, 4));
+  bent.setIndex(geometry.index);
+  return bent;
 }

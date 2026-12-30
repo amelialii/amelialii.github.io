@@ -10,7 +10,14 @@ const PIXEL_RATIOS = [2, 1.5, 1.1];
 const SLOW_FRAME_MS = 26;
 const SAMPLE_FRAMES = 45;
 
-const CATS_BOX = new THREE.Box3(new THREE.Vector3(-1.3, 0, -0.4), new THREE.Vector3(1.3, 1.25, 1.15));
+// Keep the clickable area steady as the cats breathe and flick their tails.
+// These are the tip of each tail, the highest ear and the closest paw.
+const CAT_OUTLINE = [
+  new THREE.Vector3(-1.76, 0.46, -0.13),
+  new THREE.Vector3(1.64, 0.13, -0.4),
+  new THREE.Vector3(0.9, 1.01, 0.45),
+  new THREE.Vector3(-0.9, 0, 1.2),
+];
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -91,13 +98,9 @@ export async function createDeskView(container, {
   function outlineCats() {
     const outline = new THREE.Box2();
     const corner = new THREE.Vector3();
-    for (const x of [CATS_BOX.min.x, CATS_BOX.max.x]) {
-      for (const y of [CATS_BOX.min.y, CATS_BOX.max.y]) {
-        for (const z of [CATS_BOX.min.z, CATS_BOX.max.z]) {
-          corner.set(x, y, z).applyMatrix4(cats.group.matrixWorld).project(camera);
-          outline.expandByPoint(corner);
-        }
-      }
+    for (const point of CAT_OUTLINE) {
+      corner.copy(point).applyMatrix4(cats.group.matrixWorld).project(camera);
+      outline.expandByPoint(corner);
     }
     onCatsMove({
       left: ((outline.min.x + 1) / 2) * viewport.width,
