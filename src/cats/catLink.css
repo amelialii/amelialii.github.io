@@ -41,6 +41,7 @@
 
 .cat-link-bubble::after {
   position: absolute;
+  z-index: -1;
   bottom: -7px;
   left: calc(50% - 8px);
   width: 16px;
@@ -51,9 +52,17 @@
   transform: rotate(45deg);
 }
 
-.cat-link-bubble span { color: #b3306e; }
+.cat-link-bubble span {
+  color: #a2601f;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+  transition: color .15s, text-decoration-color .15s;
+}
 
-.cat-link-bubble:hover span { text-decoration: underline; }
+.cat-link-bubble:hover span {
+  color: #7d4510;
+  text-decoration-color: currentcolor;
+}
 
 .cat-link-bubble:focus-visible {
   outline: 3px solid #0a7cff;
