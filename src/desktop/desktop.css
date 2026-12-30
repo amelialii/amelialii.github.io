@@ -194,8 +194,6 @@
 
 .mac-window.is-full-screen { z-index: 1; }
 
-.mac-window.is-closed { display: none; }
-
 .mac-window.is-minimized {
   visibility: hidden;
   opacity: 0;

@@ -46,6 +46,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
     return () => window.removeEventListener('keydown', leaveOnEscape);
   }, [isActive, onLeave]);
 
+  const running = windows.filter((item) => item.status !== 'closed');
   const hasMetMilly = windows.some((item) => item.id === 'messages');
 
   return (
@@ -53,11 +54,11 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
       <img className="mac-wallpaper" src={wallpaper} alt="" draggable="false" />
       <MenuBar
         ref={menuBarRef}
-        menus={buildMenus({ front, windows, actions, openApp, onLeave })}
+        menus={buildMenus({ front, windows: running, actions, openApp, onLeave })}
         onClockChange={onClockChange}
       />
       <main className="mac-space">
-        {windows.map((state) => (
+        {running.map((state) => (
           <Window
             key={state.id}
             app={APPS.find((app) => app.id === state.id)}
@@ -71,7 +72,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
       {isActive && !hasMetMilly && (
         <Notification isCleared={isCleared} onClear={() => setIsCleared(true)} onOpen={() => openApp('messages')} />
       )}
-      <Dock ref={dockRef} windows={windows} onOpen={openApp} />
+      <Dock ref={dockRef} windows={running} onOpen={openApp} />
     </div>
   );
 });

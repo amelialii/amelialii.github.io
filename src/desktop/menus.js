@@ -7,7 +7,6 @@ const email = LINKS.find((link) => link.label === 'Email');
 export function buildMenus({ front, windows, actions, openApp, onLeave }) {
   const frontApp = APPS.find((app) => app.id === front?.id);
   const forFront = (action) => (front ? () => action(front.id) : undefined);
-  const openWindows = windows.filter((item) => item.status !== 'closed');
   const back = onLeave ? [LINE, { label: 'Back to Desk', shortcut: 'esc', onSelect: onLeave }] : [];
   return [
     { id: 'cat', label: 'Links', items: [...LINKS, ...back] },
@@ -16,7 +15,7 @@ export function buildMenus({ front, windows, actions, openApp, onLeave }) {
       label: frontApp?.name ?? 'Finder',
       items: [{ label: `Quit ${frontApp?.name ?? 'Finder'}`, onSelect: forFront(actions.quit) }],
     },
-    { id: 'file', label: 'File', items: [{ label: 'Close Window', onSelect: forFront(actions.close) }] },
+    { id: 'file', label: 'File', items: [{ label: 'Close Window', onSelect: forFront(actions.quit) }] },
     {
       id: 'edit',
       label: 'Edit',
@@ -37,8 +36,8 @@ export function buildMenus({ front, windows, actions, openApp, onLeave }) {
     {
       id: 'window',
       label: 'Window',
-      items: openWindows.length
-        ? openWindows.map(({ id }) => ({ label: APPS.find((app) => app.id === id).name, onSelect: () => openApp(id) }))
+      items: windows.length
+        ? windows.map(({ id }) => ({ label: APPS.find((app) => app.id === id).name, onSelect: () => openApp(id) }))
         : [{ label: 'No Open Windows' }],
     },
     { id: 'help', label: 'Help', items: [{ label: 'Email Amelia', href: email.href }] },

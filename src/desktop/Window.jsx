@@ -88,7 +88,7 @@ export default function Window({ app, state, isFront, actions, findDockSpot }) {
       }}
     >
       <div className="mac-lights">
-        <button type="button" className="mac-light is-close" aria-label={`Close ${app.name}`} onClick={() => actions.close(id)}>
+        <button type="button" className="mac-light is-close" aria-label={`Close ${app.name}`} onClick={() => actions.quit(id)}>
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.500 3.500l5 5M8.500 3.500l-5 5" /></svg>
         </button>
         <button type="button" className="mac-light is-minimize" aria-label={`Minimize ${app.name}`} onClick={minimize}>
@@ -121,7 +121,7 @@ Window.propTypes = {
   state: PropTypes.shape({
     id: PropTypes.string.isRequired,
     frame: PropTypes.objectOf(PropTypes.number).isRequired,
-    status: PropTypes.oneOf(['open', 'closed', 'minimized']).isRequired,
+    status: PropTypes.oneOf(['open', 'minimized']).isRequired,
     isFullScreen: PropTypes.bool.isRequired,
     layer: PropTypes.number.isRequired,
   }).isRequired,

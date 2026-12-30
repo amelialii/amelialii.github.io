@@ -9,10 +9,12 @@ const SUGGESTIONS = ['Who is Amelia?', 'Where did Amelia work at?', 'Any fun fac
 
 const formatTime = (date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
+let firstOpenedAt;
+
 function Messages({ isVisible }) {
   const { messages, isReplying, send } = useMilly();
   const [draft, setDraft] = useState('');
-  const [openedAt] = useState(() => new Date());
+  const [openedAt] = useState(() => { firstOpenedAt ??= new Date(); return firstOpenedAt; });
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 

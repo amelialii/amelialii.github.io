@@ -12,8 +12,6 @@ function reducer(windows, action) {
     }
     case 'focus':
       return change(() => ({ layer: highestLayer(windows) + 1 }));
-    case 'close':
-      return change(() => ({ status: 'closed' }));
     case 'minimize':
       return change(() => ({ status: 'minimized' }));
     case 'toggleFullScreen':
@@ -21,7 +19,7 @@ function reducer(windows, action) {
     case 'reframe':
       return change(() => ({ frame: action.frame, isFullScreen: false }));
     case 'quit':
-      return windows.filter((item) => item.id !== action.id);
+      return change(() => ({ status: 'closed', isFullScreen: false }));
     default:
       throw new Error(`Unknown window action: ${action.type}`);
   }
@@ -44,7 +42,6 @@ export function useWindows() {
   const actions = useMemo(() => ({
     show: (app, openCount) => dispatch({ type: 'show', id: app.id, frame: startingFrame(app.size, openCount) }),
     focus: (id) => dispatch({ type: 'focus', id }),
-    close: (id) => dispatch({ type: 'close', id }),
     minimize: (id) => dispatch({ type: 'minimize', id }),
     toggleFullScreen: (id) => dispatch({ type: 'toggleFullScreen', id }),
     reframe: (id, frame) => dispatch({ type: 'reframe', id, frame }),
