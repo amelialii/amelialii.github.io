@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const sideLights = `
+const sideLights = `
   float softbox(vec3 ray, float turn, float halfWidth, float low, float high) {
     float around = abs(atan(ray.x, ray.z) - turn);
     float height = atan(ray.y, length(ray.xz));
@@ -14,8 +14,8 @@ export const sideLights = `
   }
 `;
 
-// The drinks reflect this photo tent instead of the room. Its tall side lights
-// draw long highlights, and its dim back wall keeps the coffee and tea rich.
+// The mug and straw reflect this photo tent instead of the room. Its tall side
+// lights draw long highlights, and its dim back wall keeps the coffee rich.
 export function createLightTent(generator) {
   const tent = new THREE.Mesh(
     new THREE.SphereGeometry(10, 64, 32),

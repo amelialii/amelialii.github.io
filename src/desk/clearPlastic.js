@@ -1,61 +1,92 @@
 import * as THREE from 'three';
-import { sideLights } from './lightTent.js';
 
 const float = (value) => value.toFixed(4);
 
 const vertexShader = `
   varying vec3 vPoint;
-  varying vec3 vCamera;
+  varying vec3 vRay;
   varying vec3 vNormalOut;
-  varying vec3 vWorldRay;
-  varying vec3 vWorldNormal;
+  varying float vVariety;
   void main() {
-    vPoint = position;
-    vCamera = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
-    vNormalOut = normal;
-    vWorldRay = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
-    vWorldNormal = mat3(modelMatrix) * normal;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 point = vec4(position, 1.0);
+    vec3 facing = normal;
+    vVariety = 0.5;
+    #ifdef USE_INSTANCING
+      mat3 shape = mat3(instanceMatrix);
+      facing = shape * (facing / vec3(dot(shape[0], shape[0]), dot(shape[1], shape[1]), dot(shape[2], shape[2])));
+      point = instanceMatrix * point;
+      vVariety = fract(sin(dot(instanceMatrix[3].xyz, vec3(127.1, 311.7, 74.7))) * 43758.5);
+    #endif
+    vPoint = point.xyz;
+    vRay = (modelMatrix * point).xyz - cameraPosition;
+    vNormalOut = mat3(modelMatrix) * facing;
+    gl_Position = projectionMatrix * modelViewMatrix * point;
   }
 `;
 
 // Everything here is painted in screen colors, one see-through layer over the next.
 const paint = `
   varying vec3 vPoint;
-  varying vec3 vCamera;
+  varying vec3 vRay;
   varying vec3 vNormalOut;
-  varying vec3 vWorldRay;
-  varying vec3 vWorldNormal;
-  ${sideLights}
+  varying float vVariety;
 
   void lay(inout vec4 under, vec3 color, float cover) {
     under = vec4(color * cover + under.rgb * (1.0 - cover), cover + under.a * (1.0 - cover));
   }
 
-  float stripe(float value, float center, float halfWidth) {
-    return 1.0 - smoothstep(0.0, halfWidth, abs(value - center));
+  float between(float value, float low, float high, float soft) {
+    return smoothstep(low - soft, low + soft, value) * (1.0 - smoothstep(high - soft, high + soft, value));
   }
 
-  // Returns 0 at the inside of the wall and 1 at the outside. The wall value is 0
-  // where the view goes straight through.
-  float throughWall(vec3 ray, vec3 normal, float thickness, out float wall) {
-    float facing = dot(normal, ray);
-    float offCenter = sqrt(max(1.0 - facing * facing, 0.0)) - 1.0 + thickness;
-    float soft = fwidth(offCenter);
-    wall = smoothstep(-soft, soft, offCenter);
-    return clamp(offCenter / thickness, 0.0, 1.0);
+  // The plastic reflects a pale desk and a darker room behind the visitor.
+  float room(vec3 ray, float height) {
+    float pale = max(smoothstep(0.03, -0.08, height), smoothstep(0.15, 0.6, -ray.z));
+    return mix(mix(0.24, 0.90, smoothstep(0.5, 1.2, height)), 0.92, pale);
   }
 
-  vec4 clearWall(float wall, float across) {
-    vec4 look = vec4(0.0);
-    lay(look, vec3(0.80, 0.81, 0.80), mix(0.12, 0.52, wall));
-    lay(look, vec3(1.0), wall * stripe(across, 0.48, 0.30) * 0.75);
-    lay(look, vec3(0.55, 0.54, 0.52), wall * smoothstep(0.80, 1.0, across) * 0.6);
-    return look;
+  // A tall window on the left, a narrow one on the right, a skylight and the sun.
+  float lamps(vec3 ray, float height) {
+    float turn = atan(ray.x, ray.z);
+    float left = between(turn, -1.78, -1.44, 0.07) * mix(1.0, 0.6, smoothstep(-1.78, -1.44, turn))
+      + between(turn, -1.33, -1.22, 0.04) * 0.6;
+    return left * between(height, -0.8, 0.7, 0.10) * 4.2
+      + between(turn, 1.62, 1.80, 0.06) * between(height, -0.7, 0.5, 0.10) * 2.2
+      + between(turn, -1.2, -0.3, 0.08) * between(height, 0.98, 1.16, 0.05) * 2.4
+      + smoothstep(0.9970, 0.9990, dot(ray, normalize(vec3(-5.0, 8.0, 5.0)))) * 14.0;
+  }
+
+  // Molded plastic is never perfectly round, so its reflections waver a little.
+  vec3 waver(vec3 normal) {
+    float turn = atan(vPoint.x, vPoint.z);
+    float sway = 0.026 * sin(turn * 5.0 + vPoint.y * 2.3) + 0.014 * sin(turn * 13.0 - vPoint.y * 5.0 + 1.7)
+      + 0.006 * sin(turn * 31.0 + vPoint.y * 8.0);
+    normal.xz = mat2(cos(sway), sin(sway), -sin(sway), cos(sway)) * normal.xz;
+    normal.y += 0.012 * sin(vPoint.y * 13.0 + turn * 3.0);
+    return normalize(normal);
+  }
+
+  void shine(inout vec4 look, vec3 ray, vec3 normal) {
+    float surface = 0.049 + 0.951 * pow(1.0 - abs(dot(ray, normal)), 5.0);
+    float share = 2.0 * surface / (1.0 + surface);
+    vec3 seen = reflect(ray, normal);
+    float height = atan(seen.y, length(seen.xz));
+    lay(look, vec3(room(seen, height)), share);
+    lay(look, vec3(1.0, 0.995, 0.985), 1.0 - exp(-lamps(seen, height) * share));
+  }
+
+  // Seen edge-on, a thin sheet bends the light into one bright and one dark line.
+  void edgeLines(inout vec4 look, vec3 ray, vec3 normal, float thickness) {
+    float facing = dot(ray, normal);
+    float offCenter = (sqrt(max(1.0 - facing * facing, 0.0)) - 1.0 + thickness) / thickness;
+    float soft = min(fwidth(offCenter), 1.0);
+    float wall = smoothstep(-soft, soft, offCenter);
+    lay(look, vec3(0.98), wall * 0.55);
+    lay(look, vec3(0.38, 0.37, 0.36), wall * smoothstep(0.35 - soft, 0.75 + soft, offCenter) * 0.74);
   }
 `;
 
-const clear = (fragmentShader, options) => new THREE.ShaderMaterial({
+const painted = (fragmentShader, options) => new THREE.ShaderMaterial({
   vertexShader,
   fragmentShader: paint + fragmentShader,
   transparent: true,
@@ -64,80 +95,68 @@ const clear = (fragmentShader, options) => new THREE.ShaderMaterial({
   ...options,
 });
 
-export const cupPlastic = ({ base, slope, wall, floor, corner, fill, tea }) => clear(`
+export const sheetPlastic = ({ thickness, ringThickness = thickness, ringTop = 0, side = THREE.FrontSide }) => painted(`
   void main() {
-    vec3 ray = normalize(vPoint - vCamera);
-    vec2 along = normalize(ray.xz);
-    float level = length(ray.xz);
-    float fall = ray.y / level;
+    vec3 ray = normalize(vRay);
+    vec3 normal = waver(normalize(vNormalOut));
+    vec4 look = vec4(vec3(0.60, 0.61, 0.61), 1.0) * 0.07;
+    edgeLines(look, ray, normal, vPoint.y < ${float(ringTop)} ? ${float(ringThickness)} : ${float(thickness)});
+    shine(look, ray, normal);
+    gl_FragColor = look;
+  }
+`, { side });
 
-    // Follow the view past the outside of the cup to where it meets the drink.
-    float toMiddle = -dot(vPoint.xz, along);
-    float offCenter = abs(vPoint.x * along.y - vPoint.z * along.x);
-    float insideRadius = ${float(base - wall)} + ${float(slope)} * (vPoint.y + fall * toMiddle);
-    float toDrink = toMiddle - sqrt(max(insideRadius * insideRadius - offCenter * offCenter, 0.0));
-    float drinkHeight = vPoint.y + fall * toDrink;
+export const cupPlastic = ({ thickness, teaBottom, teaTop, tea }) => painted(`
+  void main() {
+    vec3 ray = normalize(vRay);
+    vec3 normal = waver(normalize(vNormalOut));
+    float edge = sqrt(max(1.0 - pow(dot(ray, normal), 2.0), 0.0));
 
-    // Seen from above, the rounded corner hides a little of the bottom edge.
-    float hidden = ${float(corner)} * (level - ray.y - 1.0) / level;
-    vec2 past = vec2(offCenter - insideRadius, ${float(floor)} + hidden - drinkHeight) + ${float(corner)};
-    float gap = min(max(past.x, past.y), 0.0) + length(max(past, 0.0)) - ${float(corner)};
-    float toOutside = min(${float(base)} + ${float(slope)} * vPoint.y - offCenter, vPoint.y);
-    float across = clamp(gap / max(gap + toOutside, 0.0001), 0.0, 1.0);
-    float soft = fwidth(gap);
-    float wall = smoothstep(-soft, soft, gap);
-    float full = 1.0 - smoothstep(${float(fill - 0.01)}, ${float(fill + 0.01)}, drinkHeight);
-
-    vec4 look = clearWall(wall, across);
-    lay(look, ${tea}, full * wall * exp(-across * 7.0) * 0.7);
-    lay(look, ${tea} * 0.82, full * wall * stripe(across, 0.80, 0.12) * 0.3);
-
-    vec3 insideNormal = normalize(vec3(vPoint.xz + along * toDrink, -${float(slope)} * insideRadius).xzy);
-    lay(look, vec3(1.0), (1.0 - wall) * sideLights(reflect(ray, insideNormal)) * 0.22);
-    lay(look, vec3(1.0), sideLights(reflect(ray, normalize(vNormalOut))) * 0.55);
+    vec4 empty = vec4(0.0);
+    edgeLines(empty, ray, normal, ${float(thickness)});
+    lay(empty, ${tea} * 0.86, 0.42 * step(vPoint.y, ${float(teaBottom)}));
+    vec4 filled = vec4(0.0);
+    lay(filled, ${tea} * 0.66, smoothstep(0.80, 1.0, edge) * 0.42);
+    vec4 look = mix(empty, filled, between(vPoint.y, ${float(teaBottom)}, ${float(teaTop)}, 0.004));
+    shine(look, ray, normal);
     gl_FragColor = look;
   }
 `);
 
-export const shellPlastic = ({ thickness, strength = 1, side = THREE.FrontSide }) => clear(`
+export const icePlastic = ({ tea }) => painted(`
   void main() {
-    vec3 ray = normalize(vWorldRay);
-    vec3 normal = normalize(vWorldNormal);
-    float wall;
-    float across = throughWall(ray, normal, ${float(thickness)}, wall);
-    vec4 look = clearWall(wall, across);
-    lay(look, vec3(1.0), sideLights(reflect(ray, normal)) * 0.7);
-    gl_FragColor = look * ${float(strength)};
-  }
-`, { side });
-
-export const cloudyPlastic = () => clear(`
-  void main() {
-    vec3 ray = normalize(vWorldRay);
-    vec3 normal = normalize(vWorldNormal);
-    float wall;
-    float across = throughWall(ray, normal, 0.22, wall);
+    vec3 ray = normalize(vRay);
+    vec3 normal = normalize(vNormalOut);
     vec4 look = vec4(0.0);
-    lay(look, mix(vec3(0.83, 0.835, 0.825), vec3(0.955, 0.955, 0.945), smoothstep(-0.45, 0.75, normal.y)), 0.66);
-    lay(look, vec3(1.0), wall * stripe(across, 0.40, 0.35) * 0.55);
-    lay(look, vec3(0.60, 0.59, 0.57), wall * smoothstep(0.72, 1.0, across) * 0.5);
-    lay(look, vec3(1.0), sideLights(reflect(ray, normal)) * 0.7);
+    lay(look, mix(${tea}, vec3(0.99, 0.97, 0.94), 0.45 + 0.35 * normal.y), 0.62);
+    shine(look, ray, normal);
     gl_FragColor = look;
   }
-`, { depthWrite: true });
+`);
 
-export const icePlastic = () => clear(`
+const leftLight = `(0.5 + 0.5 * dot(normalize(vNormalOut), normalize(vec3(-0.62, 0.30, 0.72))))`;
+
+// Jelly fades into the tea with every bit of drink between it and the wall.
+export const jellyInTea = ({ base, slope, tea }) => painted(`
   void main() {
-    vec3 ray = normalize(vWorldRay);
-    vec3 normal = normalize(vWorldNormal);
-    vec3 side = abs(normalize(vNormalOut));
-    float edge = smoothstep(0.01, 0.16, 1.0 - max(side.x, max(side.y, side.z)));
-    float top = smoothstep(0.2, 0.8, normal.y);
-    float farSide = step(0.0, dot(ray, normal));
+    vec3 back = -normalize(vRay);
+    float radius = ${float(base)} + ${float(slope)} * vPoint.y;
+    float a = dot(back.xz, back.xz);
+    float b = dot(vPoint.xz, back.xz);
+    float c = dot(vPoint.xz, vPoint.xz) - radius * radius;
+    float depth = max(0.0, (sqrt(max(0.0, b * b - a * c)) - b) / a);
+    vec3 color = mix(vec3(0.97, 0.93, 0.87), vec3(0.90, 0.81, 0.71), vVariety) * mix(0.88, 1.03, ${leftLight});
     vec4 look = vec4(0.0);
-    lay(look, mix(vec3(0.86, 0.80, 0.74), vec3(0.98, 0.98, 0.97), top), mix(0.34, 0.60, top));
-    lay(look, vec3(1.0), edge * 0.72);
-    lay(look, vec3(1.0), sideLights(reflect(ray, normal)) * 0.5);
-    gl_FragColor = look * mix(1.0, 0.45, farSide);
+    lay(look, mix(${tea}, color, exp(-depth * 6.0)), 0.95 * exp(-depth * 5.0));
+    gl_FragColor = look;
   }
-`, { side: THREE.DoubleSide });
+`);
+
+export const teaSurface = ({ map, height }) => painted(`
+  uniform sampler2D map;
+  void main() {
+    vec3 color = texture2D(map, vec2(atan(vPoint.x, vPoint.z) / 6.28318 + 0.5, vPoint.y / ${float(height)})).rgb;
+    color *= mix(0.88, 1.05, ${leftLight}) * (1.0 - 0.10 * smoothstep(${float(height - 0.16)}, ${float(height)}, vPoint.y));
+    gl_FragColor = vec4(color, 1.0);
+  }
+`, { uniforms: { map: { value: map } } });
