@@ -1,7 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 
 const SPACE = 'amelial9/milybot';
-const GREETING = "hi, i'm Milly! ask me anything about Amelia.";
+export const GREETING = [
+  "hi! i'm Milly, Amelia's AI assistant",
+  "ask me about Amelia's work, projects, or hobbies",
+];
 const NO_ANSWER = "hmm, i couldn't come up with a reply just then. mind trying again?";
 const UNREACHABLE = "sorry, you couldn't reach me just now. i might've been asleep. give it a few seconds and try again.";
 
@@ -13,10 +16,10 @@ async function connect() {
 }
 
 export function useMilly() {
-  const [messages, setMessages] = useState(() => [{ id: 0, from: 'milly', text: GREETING }]);
+  const [messages, setMessages] = useState(() => GREETING.map((text, id) => ({ id, from: 'milly', text })));
   const [isReplying, setIsReplying] = useState(false);
   const connection = useRef(null);
-  const nextId = useRef(1);
+  const nextId = useRef(GREETING.length);
 
   const send = useCallback(async (question) => {
     const replyId = nextId.current + 1;

@@ -372,12 +372,22 @@
 .mac-notification {
   position: absolute;
   z-index: 4;
-  top: calc(var(--menu-bar) + 12px);
-  right: 12px;
-  width: min(350px, calc(100% - 24px));
+  top: var(--menu-bar);
+  right: 0;
+  width: min(374px, 100%);
+  padding: 12px;
+  visibility: hidden;
+  transform: translateX(100%);
+  transition: transform .35s cubic-bezier(.5, 0, .9, .5), visibility 0s .35s;
 }
 
-.mac-notification button {
+.mac-notification.is-shown {
+  visibility: visible;
+  transform: none;
+  transition: transform .5s cubic-bezier(.2, .9, .25, 1);
+}
+
+.mac-notification-card {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -389,15 +399,28 @@
   backdrop-filter: blur(30px) saturate(1.6);
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 10px 30px rgba(20, 10, 50, .28);
   text-align: left;
-  animation: mac-notification-in .5s cubic-bezier(.2, .9, .25, 1);
 }
 
-.mac-notification img {
+.mac-notification-face {
+  position: relative;
+  flex: none;
+}
+
+.mac-notification-face img {
+  display: block;
   width: 40px;
   height: 40px;
 }
 
-.mac-notification button > span {
+.mac-notification-face img + img {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 19px;
+  height: 19px;
+}
+
+.mac-notification-text {
   display: grid;
   flex: 1;
 }
@@ -408,8 +431,44 @@
   font-size: 12px;
 }
 
-@keyframes mac-notification-in {
-  from { transform: translateX(calc(100% + 20px)); }
+.mac-notification-close,
+.mac-notification-clear {
+  position: absolute;
+  background: rgba(250, 248, 253, .92);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 2px 8px rgba(20, 10, 50, .24);
+  color: #48484c;
+  transition: opacity .15s, visibility .15s;
+}
+
+.mac-notification-close {
+  top: 7px;
+  left: 6px;
+  display: grid;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  font-size: 14px;
+  place-items: center;
+}
+
+.mac-notification-clear {
+  top: 100%;
+  left: 50%;
+  height: 26px;
+  padding: 0 13px;
+  border-radius: 13px;
+  font-weight: 500;
+  transform: translateX(-50%);
+}
+
+.mac-notification-close:hover,
+.mac-notification-clear:hover { background: #fff; }
+
+@media (hover: hover) {
+  .mac-notification:not(:hover, :focus-within) > :is(.mac-notification-close, .mac-notification-clear) {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .mac-sidebar {

@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { APPS } from './apps';
 import Dock from './Dock';
@@ -18,6 +18,7 @@ const findDockButton = (id) => document.querySelector(`[data-dock-app="${id}"]`)
 const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }, ref) {
   const menuBarRef = useRef(null);
   const dockRef = useRef(null);
+  const [isCleared, setIsCleared] = useState(false);
   const { windows, front, actions } = useWindows();
 
   useImperativeHandle(ref, () => ({
@@ -68,7 +69,9 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
           />
         ))}
       </main>
-      {isActive && !hasMetMilly && <Notification onOpen={() => openApp('messages')} />}
+      {isActive && !hasMetMilly && (
+        <Notification isCleared={isCleared} onClear={() => setIsCleared(true)} onOpen={() => openApp('messages')} />
+      )}
       <Dock ref={dockRef} windows={windows} onOpen={openApp} />
     </div>
   );

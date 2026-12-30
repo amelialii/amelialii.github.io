@@ -91,6 +91,8 @@
 
 .messages-row.is-me { align-items: flex-end; }
 
+.messages-row:has(> .messages-bubble:not(.has-tail)) { padding-bottom: 3px; }
+
 .messages-row small {
   margin: 3px 4px 0 0;
   color: var(--ink-soft);
