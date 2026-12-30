@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { contactShadow, physical } from '../kit.js';
+import { physical, spotShadow } from '../kit.js';
 import { blend, capsule, carve, ellipsoid, mix, ramp, reshape, sculptGeometry } from '../sculpt.js';
 import { createVelvet, glslColor } from './velvet.js';
 
@@ -33,7 +33,9 @@ const COATS = {
     pileWarmth: [1, 1, 1],
     stripeStrength: 0.92,
     bodyStripeStrength: 0.7,
-    stripeFrequency: 18,
+    stripeFrequency: 21,
+    stripeWobble: 1,
+    wobbleScale: 4,
     sockLine: 0.918,
     tailTip: 1,
   },
@@ -57,6 +59,8 @@ const COATS = {
     stripeStrength: 0.8,
     bodyStripeStrength: 0.6,
     stripeFrequency: 13,
+    stripeWobble: 2.2,
+    wobbleScale: 6.5,
     sockLine: 0.93,
     tailTip: 0.75,
   },
@@ -68,10 +72,10 @@ const BUILDS = {
   slender: { jaw: 0.75, crown: 0.84, chest: 0.76, hips: 0.62, back: 0.86, tail: 0.095 },
 };
 
-const TAILS = {
-  up: [[0.32, 0.20, -0.88], [0.73, 0.165, -0.59], [0.97, 0.26, -0.48], [1.09, 0.475, -0.405]],
-  curl: [[0.36, 0.18, -0.92], [0.66, 0.15, -0.65], [0.67, 0.14, -0.22], [0.56, 0.14, 0.22]],
-};
+// Behind the neck the body follows a curled spine.
+const NECK = 0.22;
+const SPINE_LENGTH = 1.38;
+const ELBOW = [0.46, 0.28];
 
 // Join the round base and tip along their common tangent for a smooth ear rim.
 function cone(side, { from, to, radius, tipRadius }) {
@@ -152,7 +156,7 @@ const gingerFace = (coat) => `
   whiteness = max(blaze, whiteCheeks) * smoothstep(-0.10, 0.12, vSkin.z);
 `;
 
-const faceMarkings = (coat, asleep, side) => `
+const faceMarkings = (coat, asleep) => `
   vec2 halfFace = vec2(abs(vSkin.x), vSkin.y);
   float eyeDist = length(halfFace - ${glsl(EYE_POS)});
   float warp = furEdge * 0.65;
@@ -161,12 +165,6 @@ const faceMarkings = (coat, asleep, side) => `
   ${asleep ? '' : `
   furClear = (1.0 - smoothstep(${(EYE_RADIUS * 0.88).toFixed(4)}, ${EYE_RADIUS.toFixed(4)}, eyeDist))
     * smoothstep(0.16, 0.30, vSkin.z);`}
-
-  // Soft occlusion where the cheeks rest against each other and the paws.
-  float neighbor = length(vSkin - vec3(${(-side * 0.72).toFixed(2)}, 0.02, 0.08));
-  float paw = length(vec3(halfFace, vSkin.z) - vec3(0.48, -0.22, 0.37));
-  contact *= mix(0.27, 1.0, smoothstep(0.055, 0.34, neighbor));
-  contact *= mix(0.46, 1.0, smoothstep(0.10, 0.29, paw));
 
   // Fade from rosy suede to fur along the rim.
   vec2 earAxis = ${glsl(SCOOP.to.map((value, axis) => value - SCOOP.from[axis]))};
@@ -186,7 +184,7 @@ const faceMarkings = (coat, asleep, side) => `
 `;
 
 const bodyMarkings = (coat) => `
-  float bodyWarp = (fbm3(vSkin * 6.5 + vec3(1.2, 0.4, 3.1)) - 0.5) * 2.2;
+  float bodyWarp = (fbm3(vSkin * ${coat.wobbleScale.toFixed(1)} + vec3(1.2, 0.4, 3.1)) - 0.5) * ${coat.stripeWobble.toFixed(1)};
   float spineStripe = (1.0 - smoothstep(0.06, 0.22, abs(vSkin.x) + furEdge)) * smoothstep(0.50, 0.76, vSkin.y);
   float bands = vSkin.z * ${coat.stripeFrequency.toFixed(1)} + vSkin.y * 4.5 + abs(vSkin.x) * 3.8 + bodyWarp;
   float archStripes = smoothstep(0.18, 0.88, sin(bands));
@@ -228,7 +226,6 @@ const skull = blend([
 // Round the transition from the cheeks to the flat underside of the chin.
 const headShape = (x, y, z) => carve(skull(x, y, z), y - HEAD_FLOOR, 0.10);
 
-// The paws hug the outside of the cheeks and sit just ahead of the chin.
 const paw = (side) => blend([
   [ellipsoid(side * 0.482, 0.078, 0.90, 0.166, 0.13, 0.193), 0.035],
   [ellipsoid(side * 0.39, 0.07, 1.00, 0.064, 0.085, 0.105), 0.04],
@@ -264,9 +261,26 @@ const bendHead = ({ jaw, crown }) => (point) => (
   point.setX(point.x * mix(jaw, crown, ramp(-0.25, 0.30, point.y)))
 );
 
-const bendBody = ({ hips, chest, back }) => (point) => {
+// Swing a front leg toward the chin, more the further down the leg.
+function foldLeg(point, amount) {
+  const side = Math.sign(point.x) || 1;
+  const x = point.x - side * ELBOW[0];
+  const z = point.z - ELBOW[1];
+  const angle = -side * amount * ramp(0.2, 0.62, point.z) * ramp(0.08, 0.32, Math.abs(point.x));
+  point.x = side * ELBOW[0] + Math.cos(angle) * x + Math.sin(angle) * z;
+  point.z = ELBOW[1] + Math.cos(angle) * z - Math.sin(angle) * x;
+}
+
+const poseBody = ({ hips, chest, back }, { curl, stretch, rise, legs }) => (point) => {
   const front = ramp(-0.35, 0.45, point.z);
-  return point.set(point.x * mix(hips, chest, front), point.y * mix(back, 1, front), point.z);
+  const shoulders = 1 + rise * (1 - ramp(0.45, 0.72, point.z));
+  point.set(point.x * mix(hips, chest, front), point.y * mix(back, shoulders, front), point.z);
+  foldLeg(point, point.x < 0 ? legs[0] : legs[1]);
+  const radius = SPINE_LENGTH / curl;
+  const turn = Math.max(0, NECK - point.z) * stretch / radius;
+  if (!turn) return point;
+  const reach = radius - point.x;
+  return point.set(radius - Math.cos(turn) * reach, point.y, NECK - Math.sin(turn) * reach);
 };
 
 function onFace(x, y) {
@@ -423,7 +437,7 @@ function createClosedEye(side, material, place) {
   return lid;
 }
 
-function createFace(coat, asleep, outside, bend) {
+function createFace(coat, asleep, outerCheek, bend) {
   const group = new THREE.Group();
   const place = (x, y, lift = 0) => {
     const point = bend(onFace(x, y));
@@ -454,7 +468,7 @@ function createFace(coat, asleep, outside, bend) {
     }
     for (const spread of [-0.024, 0.016]) {
       const root = place(side * 0.344, -0.104 + spread);
-      const outer = side === outside;
+      const outer = side === outerCheek;
       const reach = outer ? 0.83 : 0.586;
       const arch = outer ? 0.075 : 0.048;
       const hair = strand([
@@ -476,42 +490,62 @@ function createFace(coat, asleep, outside, bend) {
   return { group, blink, gaze };
 }
 
-function createTail(side, coat, path, radius, bend) {
-  const points = path.map(([x, y, z]) => bend(new THREE.Vector3(side * x, y, z)));
+function createTail(coat, path, radius, neighbors) {
+  const points = path.map((point) => new THREE.Vector3(...point));
   const root = points[0].clone();
   const curvePoints = points.map((point) => point.sub(root));
   const geometry = buildSmoothTailGeometry(curvePoints, radius * 0.92, radius * 1.06);
-  const tail = createVelvet(geometry, coat, { markings: tailMarkings(coat), ao: 0.34 });
+  const tail = createVelvet(geometry, coat, { markings: tailMarkings(coat), ao: 0.34, neighbors });
   tail.group.position.copy(root);
   return tail;
 }
 
-export function createCat({ coat: coatName, build: buildName, side, asleep, headAt, tail: tailName }) {
+function createShadow(build, bend, headAt) {
+  const under = (x, z, radius) => {
+    const spot = bend(new THREE.Vector3(x, 0, z));
+    return [spot.x, spot.z, radius];
+  };
+  const spots = [-0.2, 0, 0.2].map((x) => [headAt[0] + x, headAt[2] + 0.12, 0.24]);
+  for (let z = -0.7; z <= 0.3; z += 0.1) spots.push(under(0, z, 0.6 * build.hips));
+  for (let z = 0.4; z <= 0.96; z += 0.08) spots.push(under(-0.48, z, 0.14), under(0.48, z, 0.14));
+  return spotShadow(spots, 0.55);
+}
+
+export function createCat({ coat: coatName, build: buildName, asleep, outerCheek, pose }) {
   const coat = COATS[coatName];
   const build = BUILDS[buildName];
+  const bend = poseBody(build, pose);
+  const { at: headAt, turn: headTurn } = pose.head;
+  const neighbors = { value: [] };
   const group = new THREE.Group();
+  const torso = new THREE.Group();
   const head = new THREE.Group();
-  const bodyFur = createVelvet(reshape(bodyGeometry(), bendBody(build)), coat, {
-    markings: bodyMarkings(coat), ao: 0.36,
+  const bodyFur = createVelvet(reshape(bodyGeometry(), bend), coat, {
+    markings: bodyMarkings(coat), neighbors,
   });
   const headFur = createVelvet(reshape(headGeometry(), bendHead(build)), coat, {
-    markings: faceMarkings(coat, asleep, side), ao: 0.30,
+    markings: faceMarkings(coat, asleep), ao: 0.30, neighbors,
   });
-  const tailFur = createTail(side, coat, TAILS[tailName], build.tail, bendBody(build));
-  const face = createFace(coat, asleep, side, bendHead(build));
-  const shadow = contactShadow(1.24 * build.hips, 2.24, 0.58 * build.hips, 0.5);
-  shadow.position.z = -0.13;
-  const chin = contactShadow(0.94 * build.jaw, 0.50, 0.24, 0.46);
-  chin.position.z = 0.74;
-  for (const x of [-0.48, 0.48]) {
-    const pawShadow = contactShadow(0.35 * build.chest, 0.46, 0.17 * build.chest, 0.68);
-    pawShadow.position.set(x * build.chest, 0.002, 0.92);
-    group.add(pawShadow);
-  }
+  const tailFur = createTail(coat, pose.tail, build.tail, neighbors);
+  const face = createFace(coat, asleep, outerCheek, bendHead(build));
   head.position.set(...headAt);
   head.add(headFur.group, face.group);
-  group.add(bodyFur.group, tailFur.group, head, shadow, chin);
+  torso.position.set(pose.at[0], 0, pose.at[1]);
+  torso.rotation.y = pose.turn;
+  torso.add(bodyFur.group, head, createShadow(build, bend, headAt));
+  group.add(torso, tailFur.group);
 
+  // Balls that stand in for this cat when it shades the other one.
+  const bulk = () => {
+    const scale = group.getWorldScale(new THREE.Vector3()).x;
+    const ball = (part, center, radius) => (
+      new THREE.Vector4(...part.localToWorld(center), radius * scale)
+    );
+    return [
+      ball(head, new THREE.Vector3(0, 0.02, 0), 0.42),
+      ...[0.1, -0.25, -0.6, -0.9].map((z) => ball(torso, bend(new THREE.Vector3(0, 0, z)).setY(0.3), 0.36)),
+    ];
+  };
   const setBlink = (amount) => {
     face.blink.value = amount;
   };
@@ -525,7 +559,10 @@ export function createCat({ coat: coatName, build: buildName, side, asleep, head
     tail: tailFur.group,
     head,
     headHeight: headAt[1],
+    headTurn,
     velvets: [bodyFur, headFur, tailFur],
+    neighbors,
+    bulk,
     setBlink,
     lookAt,
   };

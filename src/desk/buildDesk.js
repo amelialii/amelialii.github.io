@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import wallpaperUrl from '../desktop/wallpaper.webp';
+import { ARRANGEMENT } from './arrangement.js';
 import studioUrl from './assets/studio.hdr?url';
 import { createBoba } from './boba.js';
 import { createCats } from './cats';
@@ -48,9 +49,9 @@ export function createRenderer() {
   return renderer;
 }
 
-export async function buildDesk(renderer, arrangement) {
+export async function buildDesk(renderer) {
   const pictures = new THREE.TextureLoader();
-  const { boba, mug, camera } = arrangement;
+  const { laptop, boba, mug, camera } = ARRANGEMENT;
   const [studio, wallpaper, bobaPicture, mugPicture] = await Promise.all([
     new RGBELoader().loadAsync(studioUrl),
     pictures.loadAsync(wallpaperUrl),
@@ -72,10 +73,10 @@ export async function buildDesk(renderer, arrangement) {
   const cats = createCats();
   scene.add(
     createSun(),
-    place(macbook.group, arrangement.laptop),
+    place(macbook.group, laptop),
     place(createMug(mugPicture, eyeFrom(mug), mug.handleTurn), mug),
     place(createBoba(bobaPicture, eyeFrom(boba)), boba),
-    place(cats.group, arrangement.cats),
+    place(cats.group, ARRANGEMENT.cats),
   );
   cats.paintFur(renderer, scene, camera);
   // The floor spans the whole view, so it would get in the way of painting the fur.

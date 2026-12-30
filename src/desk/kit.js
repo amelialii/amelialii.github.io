@@ -66,7 +66,8 @@ export function slab(width, height, thickness, radius, bevel) {
   return geometry.translate(0, 0, bevel);
 }
 
-export function contactShadow(width, depth, radius, opacity) {
+// A soft dark patch where something touches the desk, traced in desk units.
+function softShadow(width, depth, opacity, trace) {
   const pad = 0.3;
   const fullWidth = width + pad * 2;
   const fullDepth = depth + pad * 2;
@@ -75,8 +76,9 @@ export function contactShadow(width, depth, radius, opacity) {
     context.shadowColor = '#2a1c12';
     context.shadowBlur = 0.14 * scale;
     context.shadowOffsetX = w * 2;
+    context.setTransform(scale, 0, 0, scale, pad * scale - w * 2, pad * scale);
     context.beginPath();
-    context.roundRect(pad * scale - w * 2, pad * scale, width * scale, depth * scale, radius * scale);
+    trace(context);
     context.fill();
   });
   const shadow = new THREE.Mesh(
@@ -85,5 +87,26 @@ export function contactShadow(width, depth, radius, opacity) {
   );
   shadow.position.y = 0.002;
   shadow.renderOrder = -0.5;
+  return shadow;
+}
+
+export const contactShadow = (width, depth, radius, opacity) => (
+  softShadow(width, depth, opacity, (context) => context.roundRect(0, 0, width, depth, radius))
+);
+
+// The same for an uneven shape, given as circles of [x, z, radius].
+export function spotShadow(spots, opacity) {
+  const left = Math.min(...spots.map(([x, , radius]) => x - radius));
+  const back = Math.min(...spots.map(([, z, radius]) => z - radius));
+  const width = Math.max(...spots.map(([x, , radius]) => x + radius)) - left;
+  const depth = Math.max(...spots.map(([, z, radius]) => z + radius)) - back;
+  const shadow = softShadow(width, depth, opacity, (context) => {
+    for (const [x, z, radius] of spots) {
+      context.moveTo(x - left + radius, z - back);
+      context.arc(x - left, z - back, radius, 0, Math.PI * 2);
+    }
+  });
+  shadow.position.x = left + width / 2;
+  shadow.position.z = back + depth / 2;
   return shadow;
 }

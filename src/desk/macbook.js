@@ -156,7 +156,7 @@ function createLid(screen) {
   const rim = standard({ color: '#d9dadd', metalness: 0.65, roughness: 0.34, envMapIntensity: 1.4 });
   const unlit = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
   lid.position.set(0, DECK + 0.012, -DEPTH / 2 + 0.045);
-  lid.rotation.x = -0.22;
+  lid.rotation.x = -0.42;
   screen.group.position.set(0, LID_HEIGHT - 0.06 - screen.size.height / 2, 0.0125);
   lid.add(
     mesh(slab(WIDTH, LID_HEIGHT, 0.05, 0.14, 0.014), rim, { at: [0, LID_HEIGHT / 2, -0.046] }),

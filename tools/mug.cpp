@@ -2,8 +2,7 @@
 // matte and the heart is plain, so the mug fits beside the velvet cats.
 //
 //   clang++ -O3 -ffast-math -fno-finite-math-only -march=native -std=c++20 tools/mug.cpp -o /tmp/mug
-//   /tmp/mug /tmp/desk.pam && cwebp -near_lossless 40 /tmp/desk.pam -o src/desk/assets/mug.webp
-//   /tmp/mug /tmp/phone.pam phone && cwebp -near_lossless 40 /tmp/phone.pam -o tools/mug-phone.webp
+//   /tmp/mug /tmp/mug.pam && cwebp -near_lossless 40 /tmp/mug.pam -o src/desk/assets/mug.webp
 //
 // Lengths are in desk units: 1 is about 10 cm.
 #include "light.h"
@@ -135,13 +134,12 @@ static Light follow(Vec o, Vec d, Random& rnd) {
 }
 
 int main(int count, char** words) {
-  if (count < 2) { std::puts("Say where to save the picture, for example: mug desk.pam"); return 1; }
-  const bool phone = count > 2 && std::string(words[2]) == "phone";
-  const int samples = count > 3 ? std::atoi(words[3]) : 1000;
-  const double turn = phone ? -0.5 : -0.45;
-  const Vec eye = phone ? Vec{-1.35, 6.35, 10.55} : Vec{-3.72, 3.9, 11.95};
+  if (count < 2) { std::puts("Say where to save the picture, for example: mug mug.pam"); return 1; }
+  const int samples = count > 2 ? std::atoi(words[2]) : 1000;
+  const double turn = -0.45;
+  const Vec eye{3, 11.1, 11.45};
   turnCos = std::cos(turn); turnSin = std::sin(turn);
   toEye = inward(unit({eye.x, 0, eye.z}));
   cardStrength = 0;
-  draw(words[1], {eye, {0.165, 0.555, 0}, 1.24, 1.42, phone ? 280.0 : 400.0, samples}, follow);
+  draw(words[1], {eye, {0.165, 0.555, 0}, 1.24, 1.42, 400, samples}, follow);
 }

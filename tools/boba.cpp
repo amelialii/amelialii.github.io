@@ -1,8 +1,7 @@
 // Draws the boba picture by following light through the cup, tea and jelly.
 //
 //   clang++ -O3 -ffast-math -fno-finite-math-only -march=native -std=c++20 tools/boba.cpp -o /tmp/boba
-//   /tmp/boba /tmp/desk.pam && cwebp -q 92 -alpha_q 100 /tmp/desk.pam -o src/desk/assets/boba.webp
-//   /tmp/boba /tmp/phone.pam phone && cwebp -q 92 -alpha_q 100 /tmp/phone.pam -o tools/boba-phone.webp
+//   /tmp/boba /tmp/boba.pam && cwebp -q 92 -alpha_q 100 /tmp/boba.pam -o src/desk/assets/boba.webp
 //
 // Lengths are in desk units: 1 is about 10 cm.
 #include "light.h"
@@ -465,14 +464,12 @@ static Light follow(Vec o, Vec d, Random& rnd) {
   return result;
 }
 
-// The desk and the phone picture look at the cup from different spots, measured
-// from the middle of its base.
+// The eye is measured from the middle of the cup's base.
 int main(int count, char** words) {
-  if (count < 2) { std::puts("Say where to save the picture, for example: boba desk.pam"); return 1; }
-  const bool phone = count > 2 && std::string(words[2]) == "phone";
-  const int samples = count > 3 ? std::atoi(words[3]) : 400;
+  if (count < 2) { std::puts("Say where to save the picture, for example: boba boba.pam"); return 1; }
+  const int samples = count > 2 ? std::atoi(words[2]) : 400;
   buildCup(); buildLid(); buildSurface(); buildJelly();
   buildNodes(0, rings.size());
   buildLookups();
-  draw(words[1], {phone ? Vec{-0.4, 6.35, 11.15} : Vec{-2.87, 3.9, 13.2}, {0.03, 1.12, 0}, 1.24, 2.44, phone ? 280.0 : 400.0, samples}, follow);
+  draw(words[1], {{-3.35, 11.1, 10.2}, {0.03, 1.12, 0}, 1.24, 2.44, 400, samples}, follow);
 }

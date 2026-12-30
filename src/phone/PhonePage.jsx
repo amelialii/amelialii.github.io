@@ -14,7 +14,7 @@ export default function PhonePage() {
         <img
           src={deskPicture}
           width="1200"
-          height="1000"
+          height="940"
           alt="A desk with a silver laptop, two cats cuddled up, a coconut jelly milk tea and a latte in a white mug"
         />
         <CatLink className="phone-cats" />

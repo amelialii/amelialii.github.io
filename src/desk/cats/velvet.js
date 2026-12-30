@@ -4,7 +4,8 @@ import { createRibbons, plantFibers, SHEET_WIDTH } from './fibers.js';
 const NOISE_GLSL = `
   varying vec3 vSkin;
   varying float vAlong;
-  varying float vFloorY;
+  varying vec3 vPlace;
+  uniform vec4 neighbors[NEIGHBORS];
 
   float hash3(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
@@ -72,8 +73,18 @@ const velvetLight = (coat, ao) => `
   #if NUM_DIR_LIGHTS > 0
     lit = 0.5 + 0.5 * dot(n, directionalLights[0].direction);
   #endif
-  float ground = mix(${(1 - ao).toFixed(3)}, 1.0, smoothstep(0.0, 0.19, vFloorY));
-  float shadow = contact * ground * (0.60 + 0.40 * smoothstep(-0.012, 0.057, vFloorY));
+  // The other cat, as a few balls, blocks some of the light where the two touch.
+  vec3 outward = inverseTransformDirection(n, viewMatrix);
+  float covered = 0.0;
+  for (int i = 0; i < NEIGHBORS; i++) {
+    vec3 toBall = neighbors[i].xyz - vPlace;
+    float away = max(length(toBall) / neighbors[i].w, 1.0);
+    float facingBall = dot(outward, normalize(toBall));
+    covered += pow(clamp(0.5 * (facingBall * away + 1.0) / (away * away), 0.0, 1.0), 1.5);
+  }
+  contact *= 1.0 - 0.62 * min(covered, 1.0);
+  float ground = mix(${(1 - ao).toFixed(3)}, 1.0, smoothstep(0.0, 0.19, vPlace.y));
+  float shadow = contact * ground * (0.60 + 0.40 * smoothstep(-0.012, 0.057, vPlace.y));
   float pile = 1.0 - earZone * 0.8;
   float up = smoothstep(-0.55, 0.85, n.y);
   float grazing = pow(1.0 - facing * facing, 3.5);
@@ -112,24 +123,25 @@ const fiberShading = (coat) => `
   tipColor = vec4(ends[1], cover * 0.08);
 `;
 
-function velvetMaterial(coat, markings, ao, sheet) {
+function velvetMaterial(coat, { markings, ao = 0.36, neighbors }, sheet) {
   const material = new THREE.MeshStandardMaterial({
     roughness: 1,
     envMapIntensity: 0.27,
     ...(sheet && { blending: THREE.NoBlending, depthTest: false, depthWrite: false }),
   });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.neighbors = neighbors;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 skin;
         varying vec3 vSkin;
         varying float vAlong;
-        varying float vFloorY;
+        varying vec3 vPlace;
         ${sheet ? 'attribute vec4 fiberRoot; varying float vSeed;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vSkin = skin.xyz;
         vAlong = skin.w;
-        vFloorY = (modelMatrix * vec4(position, 1.0)).y;`)
+        vPlace = (modelMatrix * vec4(position, 1.0)).xyz;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         ${sheet ? `
           vSeed = fiberRoot.w;
@@ -142,15 +154,16 @@ function velvetMaterial(coat, markings, ao, sheet) {
         ${sheet ? 'layout(location = 1) out highp vec4 tipColor; varying float vSeed;' : ''}
         ${NOISE_GLSL}`)
       .replace('#include <color_fragment>', coatColor(coat, markings))
-      .replace('#include <opaque_fragment>', velvetLight(coat, ao) + (sheet ? fiberShading(coat) : coreShading(coat)));
+      .replace('#include <opaque_fragment>', velvetLight(coat, ao) + (sheet ? fiberShading(coat) : coreShading(coat)))
+      .replaceAll('NEIGHBORS', neighbors.value.length);
   };
   material.customProgramCacheKey = () => `velvet-${coat.name}-${ao}-${sheet?.firstFiber}-${sheet?.height}-${markings}`;
   return material;
 }
 
-export function createVelvet(surface, coat, { markings, ao = 0.36 }) {
+export function createVelvet(surface, coat, look) {
   const group = new THREE.Group();
-  const core = new THREE.Mesh(surface, velvetMaterial(coat, markings, ao));
+  const core = new THREE.Mesh(surface, velvetMaterial(coat, look));
   core.castShadow = true;
   core.receiveShadow = true;
   const fibers = plantFibers(surface);
@@ -164,12 +177,12 @@ export function createVelvet(surface, coat, { markings, ao = 0.36 }) {
     spots.setAttribute('fiberRoot', roots);
     spots.setAttribute('normal', new THREE.BufferAttribute(fibers.normals, 3));
     spots.setAttribute('skin', new THREE.BufferAttribute(fibers.skins, 4));
-    const painter = new THREE.Points(spots, velvetMaterial(coat, markings, ao, sheet));
+    const painter = new THREE.Points(spots, velvetMaterial(coat, look, sheet));
     painter.frustumCulled = false;
     painter.receiveShadow = true;
     return painter;
   }
-  return { group, ribbons, fiberCount: fibers.count, createPainter };
+  return { group, core, ribbons, fiberCount: fibers.count, createPainter };
 }
 
 // Color each fiber once, into a sheet with one pixel per fiber. Working out

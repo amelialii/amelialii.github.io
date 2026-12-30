@@ -1,23 +1,15 @@
 import * as THREE from 'three';
-import { WIDE } from './arrangements.js';
+import { ARRANGEMENT } from './arrangement.js';
 import { buildDesk, createRenderer, disposeDesk } from './buildDesk.js';
 
 const ZOOM_MS = 1700;
+const FACING_BY = 0.84;
 const DRIFT = 0.5;
 const POINTER_EASE = 0.05;
 const SHADOW_EVERY = 3;
 const PIXEL_RATIOS = [2, 1.5, 1.1];
 const SLOW_FRAME_MS = 26;
 const SAMPLE_FRAMES = 45;
-
-// Keep the clickable area steady as the cats breathe and flick their tails.
-// These are the tip of each tail, the highest ear and the closest paw.
-const CAT_OUTLINE = [
-  new THREE.Vector3(-1.67, 0.46, -0.13),
-  new THREE.Vector3(1.64, 0.13, -0.4),
-  new THREE.Vector3(0.9, 1.01, 0.45),
-  new THREE.Vector3(-0.9, 0, 1.2),
-];
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -52,7 +44,7 @@ export async function createDeskView(container, {
   const camera = new THREE.PerspectiveCamera(28, 1, 0.3, 90);
   let desk;
   try {
-    desk = await buildDesk(renderer, WIDE);
+    desk = await buildDesk(renderer);
     signal.throwIfAborted();
   } catch (error) {
     if (desk) disposeDesk(desk.scene);
@@ -67,8 +59,8 @@ export async function createDeskView(container, {
   const zoom = { value: 0, from: 0, goal: 0, startedAt: 0 };
   const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
-  const restingPosition = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
+  const approach = new THREE.Vector3();
   const screenCenter = new THREE.Vector3();
   const screenNormal = new THREE.Vector3();
   const screenTurn = new THREE.Quaternion();
@@ -80,26 +72,30 @@ export async function createDeskView(container, {
   let needsFrame = true;
 
   function placeCamera(progress) {
-    const { from, to, fitAspect } = WIDE.camera;
+    const { from, to, fitAspect } = ARRANGEMENT.camera;
     const pullBack = Math.max(1, fitAspect / camera.aspect);
     lookTarget.fromArray(to);
-    restingPosition.fromArray(from).sub(lookTarget).multiplyScalar(pullBack).add(lookTarget);
-    restingPosition.x += eased.x * DRIFT * (1 - progress);
-    restingPosition.y -= eased.y * DRIFT * 0.5 * (1 - progress);
+    approach.fromArray(from).sub(lookTarget).multiplyScalar(pullBack);
+    approach.x += eased.x * DRIFT * (1 - progress);
+    approach.y -= eased.y * DRIFT * 0.5 * (1 - progress);
 
     screen.group.getWorldPosition(screenCenter);
     screenNormal.set(0, 0, 1).applyQuaternion(screen.group.getWorldQuaternion(screenTurn));
-    const distance = (screen.visibleHeight(camera.aspect) * macbook.scale) / 2 / halfFov;
-    const closeUp = screenNormal.multiplyScalar(distance).add(screenCenter);
-    camera.position.lerpVectors(restingPosition, closeUp, progress);
-    camera.lookAt(lookTarget.lerp(screenCenter, Math.min(1, progress * 1.25)));
+    const closest = (screen.visibleHeight(camera.aspect) * macbook.scale) / 2 / halfFov;
+    const distance = THREE.MathUtils.lerp(approach.length(), closest, progress);
+    // Face the screen before it fills the window, so their edges line up.
+    const facing = THREE.MathUtils.smoothstep(progress, 0, FACING_BY);
+    approach.normalize().lerp(screenNormal, facing).normalize();
+    lookTarget.lerp(screenCenter, facing);
+    camera.position.copy(lookTarget).addScaledVector(approach, distance);
+    camera.lookAt(lookTarget);
     camera.updateMatrixWorld();
   }
 
   function outlineCats() {
     const outline = new THREE.Box2();
     const corner = new THREE.Vector3();
-    for (const point of CAT_OUTLINE) {
+    for (const point of cats.outline) {
       corner.copy(point).applyMatrix4(cats.group.matrixWorld).project(camera);
       outline.expandByPoint(corner);
     }
