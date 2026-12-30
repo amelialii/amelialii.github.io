@@ -4,7 +4,6 @@ import wallpaperUrl from '../desktop/wallpaper.webp';
 import studioUrl from './assets/studio.hdr?url';
 import { createBoba } from './boba.js';
 import { createCats } from './cats';
-import { createLightTent } from './lightTent.js';
 import { createMacbook } from './macbook.js';
 import { createMug } from './mug.js';
 
@@ -51,10 +50,12 @@ export function createRenderer() {
 
 export async function buildDesk(renderer, arrangement) {
   const pictures = new THREE.TextureLoader();
-  const [studio, wallpaper, bobaPicture] = await Promise.all([
+  const { boba, mug, camera } = arrangement;
+  const [studio, wallpaper, bobaPicture, mugPicture] = await Promise.all([
     new RGBELoader().loadAsync(studioUrl),
     pictures.loadAsync(wallpaperUrl),
-    pictures.loadAsync(arrangement.boba.picture),
+    pictures.loadAsync(boba.picture),
+    pictures.loadAsync(mug.picture),
   ]);
   wallpaper.colorSpace = THREE.SRGBColorSpace;
   wallpaper.anisotropy = 16;
@@ -63,20 +64,17 @@ export async function buildDesk(renderer, arrangement) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(BACKGROUND);
   scene.environment = lightProbe.fromEquirectangular(studio).texture;
-  const tent = createLightTent(lightProbe);
   studio.dispose();
   lightProbe.dispose();
 
-  const { boba, camera } = arrangement;
-  const bobaEye = new THREE.Vector3(...camera.from).sub(new THREE.Vector3(boba.x, 0, boba.z));
-
+  const eyeFrom = ({ x, z }) => new THREE.Vector3(...camera.from).sub(new THREE.Vector3(x, 0, z));
   const macbook = createMacbook(wallpaper);
   const cats = createCats();
   scene.add(
     createSun(),
     place(macbook.group, arrangement.laptop),
-    place(createMug(tent), arrangement.mug),
-    place(createBoba(bobaPicture, bobaEye), boba),
+    place(createMug(mugPicture, eyeFrom(mug), mug.handleTurn), mug),
+    place(createBoba(bobaPicture, eyeFrom(boba)), boba),
     place(cats.group, arrangement.cats),
   );
   cats.paintFur(renderer, scene, camera);

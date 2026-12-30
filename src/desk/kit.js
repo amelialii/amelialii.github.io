@@ -2,7 +2,6 @@ import * as THREE from 'three';
 
 export const standard = (options) => new THREE.MeshStandardMaterial(options);
 export const physical = (options) => new THREE.MeshPhysicalMaterial(options);
-export const points2 = (pairs) => pairs.map(([x, y]) => new THREE.Vector2(x, y));
 export const layFlat = (geometry) => geometry.rotateX(-Math.PI / 2);
 
 export function mesh(geometry, material, { at = [0, 0, 0], castShadow = true, order = 0 } = {}) {
