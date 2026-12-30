@@ -165,34 +165,6 @@
   inset: 0;
 }
 
-.mac-shortcut {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  width: 104px;
-  color: #fff;
-  font-weight: 500;
-}
-
-.mac-shortcut img {
-  width: 72px;
-  height: 72px;
-}
-
-.mac-shortcut span {
-  padding: 1px 7px;
-  border-radius: 5px;
-  text-shadow: 0 1px 3px rgba(20, 10, 50, .6);
-}
-
-.mac-shortcut:hover span {
-  background: #0a7cff;
-  text-shadow: none;
-}
-
 .mac-window {
   position: absolute;
   top: var(--menu-bar);

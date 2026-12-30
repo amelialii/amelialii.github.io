@@ -8,7 +8,6 @@ import Window from './Window';
 import { buildMenus } from './menus';
 import { paintElement } from './paintElement';
 import { useWindows } from './useWindows';
-import deskIcon from './icons/desk.svg';
 import wallpaper from './wallpaper.webp';
 import './desktop.css';
 
@@ -52,12 +51,6 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
         onClockChange={onClockChange}
       />
       <main className="mac-space">
-        {onLeave && (
-          <button type="button" className="mac-shortcut" onClick={onLeave}>
-            <img src={deskIcon} alt="" draggable="false" />
-            <span>Back to desk</span>
-          </button>
-        )}
         {windows.map((state) => (
           <Window
             key={state.id}

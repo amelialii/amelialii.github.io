@@ -8,9 +8,9 @@ export function buildMenus({ front, windows, actions, openApp, onLeave }) {
   const frontApp = APPS.find((app) => app.id === front?.id);
   const forFront = (action) => (front ? () => action(front.id) : undefined);
   const openWindows = windows.filter((item) => item.status !== 'closed');
-  const back = onLeave ? [{ label: 'Back to Desk', shortcut: 'esc', onSelect: onLeave }] : [];
+  const back = onLeave ? [LINE, { label: 'Back to Desk', shortcut: 'esc', onSelect: onLeave }] : [];
   return [
-    { id: 'cat', label: 'Links', items: [...LINKS, ...(onLeave ? [LINE, ...back] : [])] },
+    { id: 'cat', label: 'Links', items: [...LINKS, ...back] },
     {
       id: 'app',
       label: frontApp?.name ?? 'Finder',
@@ -33,14 +33,7 @@ export function buildMenus({ front, windows, actions, openApp, onLeave }) {
         onSelect: forFront(actions.toggleFullScreen),
       }],
     },
-    {
-      id: 'go',
-      label: 'Go',
-      items: [
-        ...APPS.map((app) => ({ label: app.name, onSelect: () => openApp(app.id) })),
-        ...(onLeave ? [LINE, ...back] : []),
-      ],
-    },
+    { id: 'go', label: 'Go', items: APPS.map((app) => ({ label: app.name, onSelect: () => openApp(app.id) })) },
     {
       id: 'window',
       label: 'Window',
