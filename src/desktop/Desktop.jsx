@@ -12,7 +12,13 @@ import wallpaper from './wallpaper.webp';
 import './desktop.css';
 
 const isTyping = (target) => target.matches?.('input, textarea');
-const findDockButton = (id) => document.querySelector(`[data-dock-app="${id}"]`);
+
+function findDockSpot(id) {
+  const button = document.querySelector(`[data-dock-app="${id}"]`);
+  const { x, y, width, height } = button.getBoundingClientRect();
+  const hiddenDepth = button.closest('.mac-dock').getBoundingClientRect().bottom - window.innerHeight;
+  return { x: x + width / 2, y: y + height / 2 - hiddenDepth };
+}
 
 const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }, ref) {
   const menuBarRef = useRef(null);
@@ -58,7 +64,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
             state={state}
             isFront={front?.id === state.id}
             actions={actions}
-            dockTarget={findDockButton}
+            findDockSpot={findDockSpot}
           />
         ))}
       </main>

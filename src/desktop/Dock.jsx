@@ -2,12 +2,13 @@ import { forwardRef, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { APPS } from './apps';
 
-const REST_SIZE = 64;
-const HOVER_SIZE = 92;
-const REACH = 150;
+const REST_SIZE = 60;
+const HOVER_SIZE = 86;
+const REACH = 140;
 
 const Dock = forwardRef(function Dock({ windows, onOpen }, ref) {
   const buttons = useRef([]);
+  const isHidden = windows.some((item) => item.status === 'open' && item.isFullScreen);
 
   function magnify(event) {
     if (event.pointerType !== 'mouse') return;
@@ -27,7 +28,13 @@ const Dock = forwardRef(function Dock({ windows, onOpen }, ref) {
   }
 
   return (
-    <nav className="mac-dock" aria-label="Dock" ref={ref} onPointerMove={magnify} onPointerLeave={settle}>
+    <nav
+      ref={ref}
+      className={`mac-dock ${isHidden ? 'is-hidden' : ''}`}
+      aria-label="Dock"
+      onPointerMove={magnify}
+      onPointerLeave={settle}
+    >
       <div className="mac-dock-tray">
         {APPS.map((app, i) => (
           <button
@@ -49,7 +56,11 @@ const Dock = forwardRef(function Dock({ windows, onOpen }, ref) {
 });
 
 Dock.propTypes = {
-  windows: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string.isRequired })).isRequired,
+  windows: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    status: PropTypes.string.isRequired,
+    isFullScreen: PropTypes.bool.isRequired,
+  })).isRequired,
   onOpen: PropTypes.func.isRequired,
 };
 

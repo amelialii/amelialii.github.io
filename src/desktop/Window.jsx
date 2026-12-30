@@ -34,7 +34,7 @@ function resized(frame, edge, dx, dy) {
   return next;
 }
 
-export default function Window({ app, state, isFront, actions, dockTarget }) {
+export default function Window({ app, state, isFront, actions, findDockSpot }) {
   const ref = useRef(null);
   const { id, frame, status, isFullScreen, layer } = state;
 
@@ -61,9 +61,9 @@ export default function Window({ app, state, isFront, actions, dockTarget }) {
 
   function minimize() {
     const from = measure();
-    const to = dockTarget(id).getBoundingClientRect();
-    ref.current.style.setProperty('--dock-x', `${to.x + to.width / 2 - from.x - from.width / 2}px`);
-    ref.current.style.setProperty('--dock-y', `${to.y + to.height / 2 - from.y - from.height / 2}px`);
+    const to = findDockSpot(id);
+    ref.current.style.setProperty('--dock-x', `${to.x - from.x - from.width / 2}px`);
+    ref.current.style.setProperty('--dock-y', `${to.y - from.y - from.height / 2}px`);
     actions.minimize(id);
   }
 
@@ -127,5 +127,5 @@ Window.propTypes = {
   }).isRequired,
   isFront: PropTypes.bool.isRequired,
   actions: PropTypes.objectOf(PropTypes.func).isRequired,
-  dockTarget: PropTypes.func.isRequired,
+  findDockSpot: PropTypes.func.isRequired,
 };
