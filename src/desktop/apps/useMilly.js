@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const SPACE = 'amelial9/milybot';
+const SPACE = 'amelial9/millybot';
 export const GREETING = [
   "hi! i'm Milly, Amelia's AI assistant",
   "ask me about Amelia's work, projects, or hobbies",

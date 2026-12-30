@@ -65,6 +65,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
             state={state}
             isFront={front?.id === state.id}
             actions={actions}
+            openApp={openApp}
             findDockSpot={findDockSpot}
           />
         ))}

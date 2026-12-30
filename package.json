@@ -19,8 +19,13 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-horizontal-scrolling-menu": "^8.2.0",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.12.0",
     "react-simple-typewriter": "^5.0.1",
+    "rehype-katex": "^7.0.1",
+    "remark-breaks": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "three": "^0.170.0"
   },
   "devDependencies": {

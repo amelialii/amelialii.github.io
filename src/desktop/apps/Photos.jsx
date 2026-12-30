@@ -77,7 +77,9 @@ function Photos() {
       <div className="photos-main">
         <header data-drag>
           {selected !== null && (
-            <button type="button" aria-label="Back to library" onClick={closeViewer}><Glyph name="back" /></button>
+            <button type="button" className="mac-back" aria-label="Back to library" onClick={closeViewer}>
+              <Glyph name="back" />
+            </button>
           )}
           <div>
             <h1>Library</h1>

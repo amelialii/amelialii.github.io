@@ -1,0 +1,205 @@
+.contacts {
+  display: flex;
+  height: 100%;
+}
+
+.contacts-people {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px 14px;
+}
+
+.contacts-people h2 {
+  margin: 15px 6px 4px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.contacts-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.contacts-row + .contacts-row::before {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  left: 54px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.contacts-row span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.contacts-row strong,
+.contacts-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contacts-row strong { font-weight: 500; }
+
+.contacts-row small {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+}
+
+.contacts-row.is-selected {
+  background: #007aff;
+  color: #fff;
+}
+
+.contacts-row.is-selected strong { font-weight: 600; }
+.contacts-row.is-selected small { color: rgba(255, 255, 255, .86); }
+
+.contacts-row.is-selected::before,
+.contacts-row.is-selected + .contacts-row::before { visibility: hidden; }
+
+.contacts-face {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2);
+}
+
+.contacts-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contacts-face.is-inset img { transform: scale(.78); }
+
+.contacts-card {
+  position: relative;
+  color: #fff;
+}
+
+.contacts-card header {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  padding: 11px 0 0 92px;
+}
+
+.contacts-card .mac-back { color: inherit; }
+.contacts-card .mac-back:hover { background: rgba(255, 255, 255, .2); }
+
+.contacts-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 58px 20px 26px;
+  text-align: center;
+}
+
+.contacts-details .contacts-face {
+  width: 132px;
+  height: 132px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .62), 0 8px 28px rgba(0, 0, 0, .22);
+}
+
+.contacts-details h1 {
+  margin: 14px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+
+.contacts-details p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  opacity: .92;
+}
+
+.contacts-actions {
+  display: flex;
+  gap: 9px;
+  margin: 15px 0 18px;
+}
+
+.contacts-actions > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, .2);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 2px 8px rgba(0, 0, 0, .1);
+  color: #fff;
+}
+
+.contacts-actions > :not(:disabled):hover { background: rgba(255, 255, 255, .3); }
+.contacts-actions > :disabled { opacity: .5; }
+.contacts-actions .mac-glyph { font-size: 20px; }
+
+.contacts-actions .is-wide {
+  gap: 7px;
+  width: auto;
+  padding: 0 16px 0 12px;
+  font-weight: 500;
+}
+
+.contacts-details dl {
+  display: grid;
+  flex: none;
+  gap: 7px;
+  width: min(400px, 100%);
+  margin: 0;
+  text-align: left;
+}
+
+.contacts-details dl > div {
+  padding: 8px 14px 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .17);
+}
+
+.contacts-details dt {
+  font-size: 11px;
+  opacity: .86;
+}
+
+.contacts-details dd {
+  margin: 1px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.contacts-details dd a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contacts-details dd a:hover { text-decoration: underline; }
+
+@container window (min-width: 560px) {
+  .contacts .mac-list { width: 296px; }
+  .contacts-details { padding: 30px 28px 26px; }
+}

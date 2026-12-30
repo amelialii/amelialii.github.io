@@ -24,18 +24,6 @@
   padding: 0 18px 0 96px;
 }
 
-.photos-main header button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  color: #55545a;
-  font-size: 19px;
-}
-
-.photos-main header button:hover { background: rgba(0, 0, 0, .07); }
-
 .photos-main h1 {
   font-size: 15px;
   font-weight: 700;

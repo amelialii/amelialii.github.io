@@ -6,6 +6,8 @@ const MIN_WIDTH = 360;
 const MIN_HEIGHT = 300;
 const MENU_BAR_HEIGHT = 33;
 
+const isHandle = (target) => target.closest('[data-drag]') && !target.closest('button, input, select, a');
+
 function followPointer(event, onMove) {
   const { currentTarget, pointerId, clientX, clientY } = event;
   const tracking = new AbortController();
@@ -34,7 +36,7 @@ function resized(frame, edge, dx, dy) {
   return next;
 }
 
-export default function Window({ app, state, isFront, actions, findDockSpot }) {
+export default function Window({ app, state, isFront, actions, openApp, findDockSpot }) {
   const ref = useRef(null);
   const { id, frame, status, isFullScreen, layer } = state;
 
@@ -44,8 +46,7 @@ export default function Window({ app, state, isFront, actions, findDockSpot }) {
   }
 
   function startDrag(event) {
-    const isHandle = event.target.closest('[data-drag]') && !event.target.closest('button, input, a');
-    if (event.button !== 0 || !isHandle || isFullScreen) return;
+    if (event.button !== 0 || !isHandle(event.target) || isFullScreen) return;
     const start = measure();
     followPointer(event, (dx, dy) => {
       actions.reframe(id, { ...start, x: start.x + dx, y: Math.max(MENU_BAR_HEIGHT, start.y + dy) });
@@ -84,7 +85,7 @@ export default function Window({ app, state, isFront, actions, findDockSpot }) {
       onPointerDownCapture={() => { if (!isFront) actions.focus(id); }}
       onPointerDown={startDrag}
       onDoubleClick={(event) => {
-        if (event.target.closest('[data-drag]') && !event.target.closest('button, input, a')) actions.toggleFullScreen(id);
+        if (isHandle(event.target)) actions.toggleFullScreen(id);
       }}
     >
       <div className="mac-lights">
@@ -104,7 +105,7 @@ export default function Window({ app, state, isFront, actions, findDockSpot }) {
         </button>
       </div>
       <div className="mac-window-body">
-        <Component isVisible={status === 'open'} />
+        <Component isVisible={status === 'open'} openApp={openApp} />
       </div>
       {!isFullScreen && EDGES.map((edge) => (
         <span key={edge} className={`mac-resize is-${edge}`} onPointerDown={(event) => startResize(event, edge)} />
@@ -127,5 +128,6 @@ Window.propTypes = {
   }).isRequired,
   isFront: PropTypes.bool.isRequired,
   actions: PropTypes.objectOf(PropTypes.func).isRequired,
+  openApp: PropTypes.func.isRequired,
   findDockSpot: PropTypes.func.isRequired,
 };
