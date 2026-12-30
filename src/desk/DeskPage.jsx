@@ -80,8 +80,8 @@ export default function DeskPage() {
       <h1 className="desk-title">Amelia Li</h1>
       <div className="desk-scene" ref={containerRef} aria-hidden="true" />
       <CatLink ref={catsRef} className="desk-cats" />
-      <button type="button" className="desk-hint" disabled={stage !== 'desk'} onClick={openLaptop}>
-        Click the laptop
+      <button type="button" className="desk-open" disabled={stage !== 'desk'} onClick={openLaptop}>
+        Open the laptop
       </button>
       <Desktop
         ref={desktopRef}
