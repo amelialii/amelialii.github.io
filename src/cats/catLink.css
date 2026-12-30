@@ -53,14 +53,14 @@
 }
 
 .cat-link-bubble span {
-  color: #a2601f;
+  color: #7b685b;
   text-decoration: underline transparent;
   text-underline-offset: 3px;
   transition: color .15s, text-decoration-color .15s;
 }
 
 .cat-link-bubble:hover span {
-  color: #7d4510;
+  color: #a2601f;
   text-decoration-color: currentcolor;
 }
 
