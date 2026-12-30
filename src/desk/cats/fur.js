@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 
-const LENGTH = 0.026;
-const DENSITY = 105;
-const LAYERS = 14;
+const LENGTH = 0.012;
+const DENSITY = 165;
+const LAYERS = 10;
+
+const VELVET_EDGE = `
+  float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
+  float towardSun = dot(normalize(normal), directionalLights[0].direction) * .5 + .5;
+  outgoingLight += pow(1. - facing, 2.7) * mix(vec3(.24), diffuseColor.rgb, .6) * mix(.3, 1.1, towardSun);`;
 
 function furMaterial() {
   const material = new THREE.MeshStandardMaterial({
@@ -16,10 +21,7 @@ function furMaterial() {
       .replace('#include <begin_vertex>', `
         vLayer = (float(gl_InstanceID) + 1.) / ${LAYERS}.;
         vSkin = position;
-        vec3 droop = vec3(sin(position.y * 9.) * .3, -1., sin(position.x * 7.) * .3);
-        vec3 transformed = position
-          + normal * vLayer * ${LENGTH.toFixed(4)}
-          + droop * vLayer * vLayer * ${(LENGTH * 0.55).toFixed(4)};`);
+        vec3 transformed = position + normal * vLayer * ${LENGTH.toFixed(4)};`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vSkin;
@@ -33,11 +35,13 @@ function furMaterial() {
         vec3 strand = vSkin * ${DENSITY.toFixed(1)};
         float variation = hash3(floor(strand));
         float distanceToStrand = length(fract(strand) - .5);
-        float strandWidth = .72 * (1. - vLayer * .85);
-        float blur = length(fwidth(strand)) * .6 + .03;
-        diffuseColor.a = step(vLayer * .8, variation) * (1. - smoothstep(strandWidth - blur, strandWidth + blur, distanceToStrand));
+        float strandWidth = .74 * (1. - vLayer * .7);
+        float blur = length(fwidth(strand)) * .35 + .02;
+        diffuseColor.a = step(vLayer * .55, variation) * (1. - smoothstep(strandWidth - blur, strandWidth + blur, distanceToStrand));
         if (diffuseColor.a < .02) discard;
-        diffuseColor.rgb *= mix(.74, 1.06, vLayer) * (.94 + .12 * variation);`);
+        diffuseColor.rgb *= mix(.8, 1.04, vLayer) * (.86 + .28 * variation);`)
+      .replace('#include <opaque_fragment>', `${VELVET_EDGE}
+        #include <opaque_fragment>`);
   };
   return material;
 }
@@ -46,10 +50,12 @@ export function createFurry(geometry) {
   const group = new THREE.Group();
   const skin = new THREE.Mesh(
     geometry,
-    new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: 0.8, sheen: 0.18, sheenRoughness: 0.5, sheenColor: '#ffe9d2',
-    }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
   );
+  skin.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${VELVET_EDGE}
+      #include <opaque_fragment>`);
+  };
   skin.castShadow = true;
   skin.receiveShadow = true;
   const fur = new THREE.InstancedMesh(geometry, furMaterial(), LAYERS);

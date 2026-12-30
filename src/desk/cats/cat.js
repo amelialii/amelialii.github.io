@@ -8,11 +8,12 @@ const HEAD_CELL = 0.0165;
 const HEAD_SCALE = 1.04;
 const EYE_SCALE = 0.88;
 const TAIL_RADIUS = 0.1;
+const TAIL_SEGMENTS = 32;
 const LID_OPEN = -1.05;
 
 const COATS = {
-  tuxedo: { stripes: 0.3, base: '#322d2b', dark: '#181514', white: '#fbf6ee', ear: '#d99c94', nose: '#e2928c', eye: '#8fae4e' },
-  ginger: { stripes: 0.6, base: '#df9344', dark: '#bf6d26', white: '#fffaf1', ear: '#f3b7a8', nose: '#ea9a8e', eye: '#7f9c86' },
+  tuxedo: { stripes: 0, base: '#1b1817', dark: '#121010', white: '#fbf6ee', ear: '#d99c94', nose: '#e2928c', eye: '#8fae4e' },
+  ginger: { stripes: 0.3, base: '#e08b38', dark: '#c4712a', white: '#fffaf1', ear: '#f3b7a8', nose: '#ea9a8e', eye: '#7f9c86' },
 };
 
 const from = new THREE.Color();
@@ -151,15 +152,15 @@ function createTail(side, coat) {
   const root = new THREE.Vector3(side * 0.3, 0.14, -0.72);
   const path = [[0.3, 0.14, -0.72], [0.62, 0.12, -0.45], [0.68, 0.11, 0.05], [0.5, 0.1, 0.5]]
     .map(([x, y, z]) => new THREE.Vector3(side * x, y, z).sub(root));
-  const points = new THREE.CatmullRomCurve3(path).getPoints(16);
-  const radiusAt = (i) => mix(TAIL_RADIUS, TAIL_RADIUS * 0.82, i / 16);
+  const points = new THREE.CatmullRomCurve3(path).getPoints(TAIL_SEGMENTS);
+  const radiusAt = (i) => mix(TAIL_RADIUS, TAIL_RADIUS * 0.82, i / TAIL_SEGMENTS);
   const shape = blend(points.slice(1).map((point, i) => (
-    [capsule(points[i].toArray(), point.toArray(), radiusAt(i), radiusAt(i + 1)), 0.01]
+    [capsule(points[i].toArray(), point.toArray(), radiusAt(i), radiusAt(i + 1)), 0.03]
   )));
   const bounds = new THREE.Box3().setFromPoints(points).expandByScalar(TAIL_RADIUS * 1.5);
   const paint = (x, y, z) => {
     const distances = points.map((point) => Math.hypot(point.x - x, point.y - y, point.z - z));
-    const along = distances.indexOf(Math.min(...distances)) / 16;
+    const along = distances.indexOf(Math.min(...distances)) / TAIL_SEGMENTS;
     return dye(coat.base, coat.dark, Math.max(ramp(0.1, 0.9, Math.sin(along * 34)) * coat.stripes, ramp(0.84, 0.9, along) * 0.6));
   };
   const tail = createFurry(sculptGeometry(shape, {
