@@ -10,6 +10,8 @@ const files = import.meta.glob('../../assets/photos/*.{jpg,jpeg,png,webp,avif}',
 const feedUrl = 'https://cbulirouagjvmnsejmtb.supabase.co/functions/v1/swift-processor';
 const localUrls = Object.values(files);
 const SWIPE_DISTANCE = 40;
+// Keep the same as the limit in supabase/functions/photos/index.ts.
+const MAX_PHOTOS = 50;
 
 function usePhotos(isVisible) {
   const [urls, setUrls] = useState(null);
@@ -25,7 +27,7 @@ function usePhotos(isVisible) {
         if (!response.ok) throw new Error('Photos unavailable');
         const data = await response.json();
         const remote = data.filter(url => typeof url === 'string' && url.startsWith('https://'));
-        if (active) setUrls(remote.length ? remote.slice(0, 20) : localUrls);
+        if (active) setUrls(remote.length ? remote.slice(0, MAX_PHOTOS) : localUrls);
       } catch {
         if (active) setUrls(previous => previous ?? localUrls);
       } finally {
@@ -48,10 +50,18 @@ function usePhotos(isVisible) {
 
 function Viewer({ photos, index, onSelect, onClose }) {
   const ref = useRef(null);
+  const strip = useRef(null);
   const touchStart = useRef(null);
   const photo = photos[index];
 
   useEffect(() => { ref.current.focus({ preventScroll: true }); }, []);
+
+  // Keep the open photo in the middle of the strip.
+  useEffect(() => {
+    const { left, width } = strip.current.getBoundingClientRect();
+    const current = strip.current.children[index].getBoundingClientRect();
+    strip.current.scrollLeft += current.left + current.width / 2 - left - width / 2;
+  }, [index]);
 
   const step = (move) => onSelect(Math.min(photos.length - 1, Math.max(0, index + move)));
 
@@ -88,7 +98,7 @@ function Viewer({ photos, index, onSelect, onClose }) {
           <Glyph name="forward" />
         </button>
       </div>
-      <div className="photos-strip">
+      <div className="photos-strip" ref={strip}>
         {photos.map(({ url, label }, i) => (
           <button
             key={url}
@@ -98,7 +108,7 @@ function Viewer({ photos, index, onSelect, onClose }) {
             aria-current={i === index ? 'true' : undefined}
             onClick={() => onSelect(i)}
           >
-            <img src={url} alt="" draggable="false" />
+            <img src={url} alt="" loading="lazy" draggable="false" />
           </button>
         ))}
       </div>

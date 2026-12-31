@@ -40,4 +40,4 @@ Apple explains [sharing images with a shortcut](https://support.apple.com/guide/
 
 [Photos.jsx](../src/desktop/apps/Photos.jsx) already uses the public feed URL. Run `npm run dev` from the repository root to preview it locally. The live site needs one deployment of the updated app from `main`.
 
-Open or restore Photos to fetch the latest 20 uploads. No further builds are needed for new photos. The display order follows upload time. Uploading twice makes two copies. Older files remain public even after they drop out of the latest 20. To remove a photo, delete its copy from the Supabase bucket. Changes on VSCO won’t affect it.
+Open or restore Photos to fetch the latest 50 uploads. No further builds are needed for new photos. The display order follows upload time. Uploading twice makes two copies. Older files remain public even after they drop out of the latest 50. To remove a photo, delete its copy from the Supabase bucket. Changes on VSCO won’t affect it.

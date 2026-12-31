@@ -22,7 +22,7 @@ No website rebuild or GitHub commit is needed for new photos.
 - Function slug: swift-processor
 - Verify JWT: OFF
 - Upload secret name: PHOTO_UPLOAD_KEY
-- Maximum displayed photos: 20, newest uploads first
+- Maximum displayed photos: 50, newest uploads first
 
 ### Endpoint
 
@@ -115,7 +115,7 @@ Supabase → Storage → portfolio-photos → Select photo → Delete
 
 - Uploaded photos are publicly accessible.
 - Uploading the same picture twice creates two copies.
-- Older photos remain in storage after leaving the latest 20.
+- Older photos remain in storage after leaving the latest 50.
 - Deleting a photo from VSCO or Apple Photos does not
   remove its Supabase copy.
 - Posting on VSCO alone does not trigger an upload.

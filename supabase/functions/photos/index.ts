@@ -32,7 +32,7 @@ Deno.serve(async (request) => {
 
     if (method === 'GET') {
       const { data, error } = await bucket.list('', {
-        limit: 20, sortBy: { column: 'created_at', order: 'desc' },
+        limit: 50, sortBy: { column: 'created_at', order: 'desc' },
       });
       if (error) throw error;
       const urls = data
