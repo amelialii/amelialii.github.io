@@ -7,6 +7,6 @@ export const CATS = {
 
 export const BOBA = {
   label: 'Ask about the boba',
-  title: 'Amelia’s favorite boba is Molly Tea',
+  title: 'Amelia’s favorite boba place is Molly Tea',
   note: 'Chagee if in China',
 };
