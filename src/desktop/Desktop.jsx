@@ -60,7 +60,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
 
   return (
     <div className={`mac ${isActive ? 'is-active' : ''}`} inert={isActive ? undefined : ''}>
-      <img className="mac-wallpaper" src={wallpaper} alt="" draggable="false" />
+      <img className="mac-wallpaper" src={wallpaper} crossOrigin="anonymous" alt="" draggable="false" />
       <MenuBar ref={menuBarRef} onLeave={onLeave} onClockChange={onClockChange} />
       <main className="mac-space">
         {running.map((state) => (

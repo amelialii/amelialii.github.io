@@ -4,3 +4,14 @@ body {
   margin: 0;
   background: var(--desk-background);
 }
+
+/* A picture of the desk, lined up with the 3D one that fades in over it.
+   The desk is as tall as the window, or smaller when the window is narrower than 1.38 : 1. */
+.desk-poster {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  height: min(100vh, 100vw / 1.38);
+  transform: translate(-50%, -50%);
+}

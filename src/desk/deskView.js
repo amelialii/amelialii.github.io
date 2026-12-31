@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ARRANGEMENT } from './arrangement.js';
 import { buildDesk, createRenderer, disposeDesk } from './buildDesk.js';
 
+export const FIELD_OF_VIEW = 28;
 const ZOOM_MS = 1700;
 const FACING_BY = 0.84;
 const DRIFT = 0.5;
@@ -41,7 +42,7 @@ export async function createDeskView(container, {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = createRenderer();
   const quality = createQualityControl(renderer);
-  const camera = new THREE.PerspectiveCamera(28, 1, 0.3, 90);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.3, 90);
   let desk;
   try {
     desk = await buildDesk(renderer);

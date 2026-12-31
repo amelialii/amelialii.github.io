@@ -1,44 +1,95 @@
 .phone {
+  --side: 28px;
+  --status: 0px;
+  background: #4a3426;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Taller than the page, so the kittens' faces land in the gap above the dock. */
+.phone .mac-wallpaper {
+  height: 117%;
+  object-position: 67% 50%;
+}
+
+.phone a { text-decoration: none; }
+
+.phone [data-drag] { touch-action: auto; }
+
+.phone-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.phone-home {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: max(44px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+  gap: 13px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: calc(var(--status) + 16px) 0 14px;
+}
+
+.phone-label {
   overflow: hidden;
-  background: var(--desk-background);
-  color: #2f2723;
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
   text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 2px rgba(20, 10, 4, .75), 0 0 6px rgba(20, 10, 4, .7), 0 1px 10px rgba(20, 10, 4, .5);
+  white-space: nowrap;
 }
 
-.phone h1 {
-  margin: 0 0 4px;
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.1;
+.phone-widget {
+  border-radius: 26px;
+  background: var(--desk-background);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .8), 0 1px 5px rgba(30, 14, 4, .2);
 }
-
-.phone p {
-  margin: 0;
-  text-wrap: balance;
-}
-
-.phone header p { color: #6b5d54; }
 
 .phone-desk {
   position: relative;
-  width: calc(100% + 40px);
-  max-width: 600px;
+  z-index: 1;
+  display: flex;
+  flex: 0 1 calc((min(100vw, 440px) - 2 * var(--side)) * .783 + 23px);
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  margin: 0 var(--side);
 }
 
-.phone-desk img {
+.phone-desk .phone-widget {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.phone-picture {
+  position: relative;
+  width: min(100cqw, 100cqh * 1200 / 940);
+}
+
+.phone-picture > img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 26px;
+}
+
+.phone-laptop {
+  top: 40%;
+  left: 38%;
+  width: 36%;
+  height: 28%;
 }
 
 .phone-cats {
@@ -55,70 +106,239 @@
   height: 31%;
 }
 
-.phone footer {
+.phone-grid {
   display: grid;
-  gap: 18px;
-  width: 100%;
-  max-width: 420px;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px 0;
+  padding: 0 calc(var(--side) - 12px);
 }
 
-.phone-note {
-  color: #6b5d54;
+.phone-me {
+  display: flex;
+  grid-row: span 2;
+  grid-column: span 2;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin: 0 10px 0 12px;
+}
+
+.phone-me .phone-widget {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.phone-me img {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 7px;
+  border-radius: 50%;
+}
+
+.phone-me strong { font-size: 16px; }
+
+.phone-me .phone-widget span {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.phone-icon {
+  --icon: 60px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.phone-icon .phone-label { max-width: 100%; }
+
+/* The icon files have empty space around the icon. */
+.phone-icon > img {
+  display: block;
+  width: calc(var(--icon) / .84);
+  height: calc(var(--icon) / .84);
+  margin: calc(var(--icon) * -.095);
+}
+
+.phone-icon:active > img,
+.phone-me:active .phone-widget { filter: brightness(.75); }
+
+.phone-badge {
+  position: absolute;
+  top: -7px;
+  left: calc(50% + 17px);
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.phone-dock {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  margin: auto 15px 0;
+  padding: 22px 8px;
+  border-radius: 42px;
+  background: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .07));
+  -webkit-backdrop-filter: blur(5px) saturate(1.5) brightness(1.08);
+  backdrop-filter: blur(5px) saturate(1.5) brightness(1.08);
+  box-shadow:
+    inset 0 0 0 .5px rgba(255, 255, 255, .28),
+    inset 1px 1px 1px rgba(255, 255, 255, .38),
+    inset -1px -1px 1px rgba(255, 255, 255, .22),
+    0 4px 18px rgba(20, 10, 4, .16);
+}
+
+.phone-status { display: none; }
+
+@media (hover: hover) and (pointer: fine) and (min-height: 561px) {
+  .phone { --status: 46px; }
+
+  .phone-status {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: var(--status);
+    padding: 8px 34px 0 42px;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    pointer-events: none;
+    transition: color .3s;
+  }
+
+  .phone-app.is-open ~ .phone-status { color: var(--ink); }
+
+  .phone-status span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .phone-status svg { fill: currentColor; }
+}
+
+.phone .mac-notification {
+  top: 0;
+  right: auto;
+  left: 50%;
+  width: min(420px, 100%);
+  padding: 10px;
+  transform: translate(-50%, -110%);
+}
+
+.phone .mac-notification.is-shown { transform: translate(-50%, 0); }
+
+.phone .mac-notification-card {
+  border-radius: 24px;
   font-size: 15px;
 }
 
-.phone-note.is-mouse { display: none; }
+/* Banners on a phone leave by themselves. */
+.phone .mac-notification > :is(.mac-notification-close, .mac-notification-clear) { display: none; }
 
-@media (hover: hover) and (pointer: fine) {
-  .phone-note.is-touch { display: none; }
-  .phone-note.is-mouse { display: block; }
-}
-
-.phone nav {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 8px;
-}
-
-.phone nav a {
-  display: grid;
-  place-items: center;
-  min-height: 48px;
-  border-radius: 14px;
+.phone-app {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 44px;
   background: #fff;
-  box-shadow: 0 1px 6px rgba(70, 50, 30, .12);
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
+  font-size: 16px;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(.14);
+  transition: transform .36s cubic-bezier(.3, .1, .2, 1), border-radius .36s, opacity .2s .12s, visibility 0s .36s;
 }
 
-.phone nav a:active { background: #ebe5dc; }
-
-.phone nav a:focus-visible {
-  outline: 3px solid #0a7cff;
-  outline-offset: 2px;
+.phone-app.is-open {
+  border-radius: 0;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: transform .42s cubic-bezier(.2, .9, .25, 1), border-radius .42s, opacity .14s, visibility 0s;
 }
 
-@media (min-width: 600px) {
-  .phone h1 { font-size: 42px; }
-  .phone header p { font-size: 18px; }
+@starting-style {
+  .phone-app.is-open {
+    border-radius: 44px;
+    opacity: 0;
+    transform: scale(.14);
+  }
+}
+
+.phone .phone-app:focus-visible { outline: none; }
+
+.phone-app .mac-window-body {
+  position: relative;
+  height: calc(100% - var(--status));
+  margin-top: var(--status);
+}
+
+.phone-home-bar {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: calc(50% - 100px);
+  width: 200px;
+  height: 30px;
+  touch-action: none;
+}
+
+.phone-home-bar::after {
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 68px);
+  width: 136px;
+  height: 5px;
+  border-radius: 3px;
+  background: #1d1d1f;
+  content: "";
+}
+
+@media (max-height: 560px) {
+  .phone-home {
+    gap: 9px;
+    padding: 10px 0 8px;
+  }
+
+  .phone-icon { --icon: 52px; }
+  .phone-dock { padding: 10px 2px; border-radius: 28px; }
+  .phone-grid { row-gap: 9px; }
+  .phone-me img { width: 48px; height: 48px; margin-bottom: 4px; }
 }
 
 @media (orientation: landscape) and (max-height: 479px) {
-  .phone {
+  .phone-home {
     display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: 1fr 1fr;
-    align-content: center;
-    padding-block: 16px;
+    max-width: 720px;
   }
 
-  .phone header { align-self: end; }
-  .phone footer { align-self: start; justify-self: center; }
+  .phone-desk { margin-right: 0; }
+  .phone-grid { align-content: center; }
 
-  .phone-desk {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    width: 100%;
-    align-self: center;
+  .phone-dock {
+    grid-column: 1 / 3;
+    justify-self: center;
+    width: 340px;
+    margin: 0;
   }
 }

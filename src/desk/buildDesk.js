@@ -53,12 +53,16 @@ export function createRenderer() {
 export async function buildDesk(renderer) {
   const pictures = new THREE.TextureLoader();
   const { laptop, mug, camera } = ARRANGEMENT;
-  const [studio, wallpaper, bobaPicture, mugPicture] = await Promise.all([
+  const downloads = Promise.all([
     new RGBELoader().loadAsync(studioUrl),
     pictures.loadAsync(wallpaperUrl),
     pictures.loadAsync(ARRANGEMENT.boba.picture),
     pictures.loadAsync(mug.picture),
   ]);
+  // Shape the slowest things while the files are still on their way.
+  const cats = createCats();
+  const earbuds = createEarbuds();
+  const [studio, wallpaper, bobaPicture, mugPicture] = await downloads;
   wallpaper.colorSpace = THREE.SRGBColorSpace;
   wallpaper.anisotropy = 16;
 
@@ -71,7 +75,6 @@ export async function buildDesk(renderer) {
 
   const eyeFrom = ({ x, z }) => new THREE.Vector3(...camera.from).sub(new THREE.Vector3(x, 0, z));
   const macbook = createMacbook(wallpaper);
-  const cats = createCats();
   const boba = createBoba(bobaPicture, eyeFrom(ARRANGEMENT.boba));
   scene.add(
     createSun(),
@@ -82,7 +85,7 @@ export async function buildDesk(renderer) {
   );
   cats.paintFur(renderer, scene, camera);
   // The floor spans the whole view, so it would get in the way of painting the fur.
-  scene.add(createFloor(), createEarbuds());
+  scene.add(createFloor(), earbuds);
   return { scene, macbook, cats, boba };
 }
 

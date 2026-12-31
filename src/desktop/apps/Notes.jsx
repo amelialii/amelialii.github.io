@@ -58,7 +58,7 @@ function Notes() {
   const { notes, pages, NoteText, hasFailed } = useClassNotes();
   const [opened, setOpened] = useState(null);
   const [search, setSearch] = useState('');
-  const [isListOpen, setIsListOpen] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(true);
   const listRef = useRef(null);
   const pageRef = useRef(null);
 

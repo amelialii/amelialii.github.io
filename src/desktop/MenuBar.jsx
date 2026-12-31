@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { LINKS } from '../links';
+import { useMinuteClock } from './useMinuteClock';
 import catIcon from './icons/cat.svg';
 import batteryIcon from './icons/status-battery.svg';
 import controlsIcon from './icons/status-controls.svg';
@@ -8,16 +9,6 @@ import wifiIcon from './icons/status-wifi.svg';
 
 const STATUS_ICONS = [batteryIcon, wifiIcon, controlsIcon];
 const BAR_LINKS = ['Email', 'GitHub', 'X'].map((name) => LINKS.find((link) => link.label === name));
-
-function useMinuteClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const untilNextMinute = 60000 - (now.getTime() % 60000);
-    const timer = setTimeout(() => setNow(new Date()), untilNextMinute);
-    return () => clearTimeout(timer);
-  }, [now]);
-  return now;
-}
 
 function formatClock(now) {
   const date = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');

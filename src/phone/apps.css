@@ -1,0 +1,321 @@
+/* The laptop's apps at iPhone sizes. Fields are 16px because iPhones zoom in on anything smaller. */
+.phone-app {
+  --bar: 56px;
+  --home-bar: 26px;
+}
+
+/* Pages slide under the home bar and stop above it. */
+.phone-app :is(.contacts-scroll, .notes-paper, .photos-scroll) { padding-bottom: calc(var(--home-bar) + 16px); }
+
+.phone-app :is(.phone-back, .mac-back) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(253, 253, 253, .94);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 2px 10px rgba(0, 0, 0, .09);
+  color: var(--ink);
+  font-size: 21px;
+}
+
+.phone-app :is(.phone-back, .mac-back):active { background: #e8e8ed; }
+
+.phone-back {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 12px;
+}
+
+.phone-app .mac-search input {
+  height: 38px;
+  padding-left: 36px;
+  border-radius: 19px;
+  font-size: 16px;
+}
+
+.phone-app .mac-search .mac-glyph { top: 11px; }
+
+/* Inside a note or a photo, the app's own back button takes this spot. */
+@container window (max-width: 559px) {
+  .phone-back:has(~ .notes:not(.is-list-open, .is-empty)) { display: none; }
+  .phone-app .notes-row.is-selected { background: #fff; }
+  .phone-app .notes-row.is-selected span { color: var(--ink-soft); }
+  .phone-app .notes-row.is-selected::before,
+  .phone-app .notes-row.is-selected + .notes-row::before { visibility: visible; }
+}
+
+@container window (min-width: 560px) {
+  .phone-app .mac-detail .mac-back { display: none; }
+  .phone-app .notes .notes-row.is-selected { background: #fadf8c; }
+}
+
+@container window (max-width: 659px) {
+  .phone-back:has(~ .photos .mac-back) { display: none; }
+}
+
+/* Contacts */
+.phone-app.is-contacts { background: #f5f5f7; }
+.phone-app .contacts { --top: var(--bar); }
+.phone-app .contacts-face { width: 104px; height: 104px; }
+.phone-app .contacts-me h1 { font-size: 27px; }
+.phone-app .contacts-me > p { font-size: 15px; }
+.phone-app .contacts-actions { gap: 12px; }
+
+.phone-app .contacts-actions > * {
+  width: 48px;
+  height: 48px;
+  font-size: 23px;
+}
+
+.phone-app .contacts-group { border-radius: 20px; }
+
+.phone-app .contacts-intro {
+  padding: 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.phone-app .contacts-intro h2 { font-size: 17px; }
+.phone-app .contacts-experience h2 { font-size: 20px; }
+.phone-app .contacts-job strong { font-size: 16px; }
+.phone-app .contacts-job-text > span { font-size: 14.5px; }
+.phone-app .contacts-job small { font-size: 13.5px; }
+.phone-app .contacts-fields dt { font-size: 13px; }
+.phone-app .contacts-fields dd { font-size: 15.5px; }
+
+/* Messages */
+.phone-app .messages-chat header {
+  height: 100px;
+  padding-top: 8px;
+}
+
+.phone-app .messages-chat header img { width: 52px; height: 52px; }
+
+.phone-app .messages-round {
+  width: 38px;
+  height: 38px;
+  font-size: 21px;
+}
+
+.phone-app .messages-chat header .messages-round {
+  right: 12px;
+  left: auto;
+  display: grid;
+  width: 40px;
+  height: 40px;
+}
+
+.phone-app .messages-scroll { padding: 112px 16px 8px; }
+.phone-app .messages-stamp { font-size: 12px; }
+
+.phone-app .messages-bubble {
+  padding: 8px 14px;
+  border-radius: 19px;
+  font-size: 16.5px;
+}
+
+.phone-app .is-me .messages-bubble { font-weight: 400; }
+.phone-app .messages-typing { padding: 14px; }
+.phone-app .messages-row small { font-size: 12px; }
+
+.phone-app .messages-suggestions button {
+  padding: 8px 14px;
+  border-radius: 19px;
+  font-size: 15px;
+}
+
+.phone-app .messages-compose { padding: 6px 12px calc(var(--home-bar) + 4px); }
+
+.phone-app .messages-field input {
+  height: 38px;
+  border-radius: 19px;
+  font-size: 16px;
+}
+
+.phone-app .messages-field > .mac-glyph { top: 9px; font-size: 20px; }
+.phone-app .messages-field button { width: 30px; height: 30px; font-size: 20px; }
+
+.phone-app .messages-emoji {
+  bottom: calc(var(--home-bar) + 50px);
+  grid-template-columns: repeat(6, 44px);
+}
+
+.phone-app .messages-emoji button { height: 44px; font-size: 26px; }
+
+/* Notes */
+.phone-app.is-notes:has(.notes.is-list-open) { background: #f2f2f7; }
+.phone-app .notes .mac-list { position: relative; background: #f2f2f7; }
+
+.phone-app .notes .mac-list header {
+  height: auto;
+  padding: calc(var(--bar) + 10px) 18px 6px;
+}
+
+.phone-app .notes .mac-list h1 {
+  padding-right: 28px;
+  background-size: 18px;
+  font-size: 32px;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+}
+
+.phone-app .notes .mac-list header p { font-size: 14.5px; }
+
+.phone-app .notes .mac-list select {
+  inset: var(--bar) 12px 0;
+  font-size: 16px;
+}
+
+.phone-app .notes .mac-search {
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: calc(var(--home-bar) + 6px);
+  left: 18px;
+  margin: 0;
+}
+
+.phone-app .notes .mac-search input {
+  height: 44px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .08);
+}
+
+.phone-app .notes .mac-search .mac-glyph { top: 14px; left: 13px; }
+
+.phone-app .notes-rows { padding: 0 18px calc(var(--home-bar) + 66px); }
+
+.phone-app .notes-rows h2 {
+  padding: 22px 0 10px;
+  font-size: 18px;
+}
+
+.phone-app .notes-rows > :first-child { padding-top: 12px; }
+
+/* Each section's notes share one card. */
+.phone-app .notes-row {
+  gap: 2px;
+  padding: 12px 24px 13px;
+  border-radius: 0;
+  background: #fff;
+}
+
+.phone-app .notes-row:is(:first-child, h2 + *) {
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+}
+
+.phone-app .notes-row:is(:last-child, :has(+ h2)) {
+  border-bottom-right-radius: 26px;
+  border-bottom-left-radius: 26px;
+}
+
+.phone-app .notes-row + .notes-row::before { right: 24px; left: 24px; }
+.phone-app .notes-row:active { background: #e5e5ea; }
+.phone-app .notes-row strong { font-size: 16.5px; font-weight: 600; }
+.phone-app .notes-row span { font-size: 14.5px; }
+
+.phone-app .notes-page > header {
+  height: var(--bar);
+  padding: 0 16px 0 12px;
+  font-size: 15px;
+}
+
+.phone-app .notes-paper { font-size: 16.5px; }
+.phone-app .notes-paper > .notes-place { font-size: 13px; }
+.phone-app .notes-paper > h1:first-of-type { font-size: 26px; }
+.phone-app .notes-paper h2 { font-size: 20px; }
+.phone-app .notes-paper code { font-size: 14px; }
+
+/* Music, with the song that is playing along the bottom */
+.phone-app .music-bar {
+  order: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 10px calc(var(--home-bar) + 2px);
+  padding: 7px 16px 7px 8px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 4px 18px rgba(0, 0, 0, .13);
+}
+
+.phone-app .music-controls {
+  order: 1;
+  gap: 14px;
+  font-size: 25px;
+}
+
+.phone-app .music-controls [aria-label="Previous song"],
+.phone-app .music-volume { display: none; }
+.phone-app .music-controls .music-shuffle { font-size: 20px; }
+.phone-app .music-controls .music-play { font-size: 30px; }
+
+.phone-app .music-now { border-radius: 12px; }
+
+.phone-app .music .music-now input::-webkit-slider-thumb {
+  width: 1px;
+  height: 4px;
+  background: none;
+}
+
+.phone-app .music-now > div {
+  padding: 0 10px 3px;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.phone-app .music-page { padding: calc(var(--bar) + 4px) 16px 16px; }
+.phone-app .music-hero { grid-template-columns: 1fr; justify-items: center; gap: 16px; text-align: center; }
+.phone-app .music-mosaic { width: min(230px, 60cqw); border-radius: 14px; }
+.phone-app .music-hero h1 { font-size: 24px; }
+.phone-app .music-note { font-size: 14px; }
+
+.phone-app .music-actions button {
+  min-width: 140px;
+  height: 46px;
+  border-radius: 23px;
+  font-size: 16px;
+}
+
+.phone-app .music-list button {
+  grid-template-columns: 48px 1fr;
+  border-radius: 12px;
+}
+
+.phone-app .music-cover { grid-row: span 2; width: 48px; height: 48px; border-radius: 8px; }
+.phone-app .music-title { align-self: end; font-size: 16px; }
+.phone-app .music-artist { align-self: start; font-size: 14px; }
+
+/* Photos */
+.phone-app .photos-main header {
+  height: var(--bar);
+  padding: 0 16px 0 64px;
+  font-size: 15px;
+}
+
+.phone-app .photos-main header:has(.mac-back) { padding-left: 12px; }
+.phone-app .photos-main h1 { font-size: 19px; }
+.phone-app .photos-main header p { font-size: 13px; }
+
+.phone-app .photos-grid {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 2px;
+  padding: 0;
+}
+
+.phone-app .photos-stage { background: none; touch-action: pan-y pinch-zoom; }
+.phone-app .photos-strip { padding-block: 10px calc(var(--home-bar) + 4px); }
+
+@media (hover: none) {
+  .phone-app .photos-stage button { display: none; }
+}
+
+@container window (min-width: 660px) {
+  .phone-app .photos-main header { padding-left: 18px; }
+}

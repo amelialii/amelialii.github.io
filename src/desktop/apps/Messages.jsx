@@ -11,6 +11,9 @@ const EMOJI = ['😀', '😂', '🥹', '😍', '👍', '🙏', '❤️', '🔥',
 
 const formatTime = (date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
+// On a touch screen this would bring up the keyboard before anyone asked for it.
+const hasKeyboard = window.matchMedia('(hover: hover)');
+
 let firstOpenedAt;
 
 function Messages({ isVisible }) {
@@ -37,7 +40,7 @@ function Messages({ isVisible }) {
   }, [messages, isReplying]);
 
   useEffect(() => {
-    if (isVisible) inputRef.current.focus({ preventScroll: true });
+    if (isVisible && hasKeyboard.matches) inputRef.current.focus({ preventScroll: true });
   }, [isVisible]);
 
   function submit(event) {

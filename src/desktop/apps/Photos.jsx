@@ -9,6 +9,7 @@ const files = import.meta.glob('../../assets/photos/*.{jpg,jpeg,png,webp,avif}',
 });
 const feedUrl = 'https://cbulirouagjvmnsejmtb.supabase.co/functions/v1/swift-processor';
 const localUrls = Object.values(files);
+const SWIPE_DISTANCE = 40;
 
 function usePhotos(isVisible) {
   const [urls, setUrls] = useState(null);
@@ -47,13 +48,21 @@ function usePhotos(isVisible) {
 
 function Viewer({ photos, index, onSelect, onClose }) {
   const ref = useRef(null);
+  const touchStart = useRef(null);
   const photo = photos[index];
 
   useEffect(() => { ref.current.focus({ preventScroll: true }); }, []);
 
+  const step = (move) => onSelect(Math.min(photos.length - 1, Math.max(0, index + move)));
+
+  function onTouchEnd(event) {
+    const distance = event.changedTouches[0].clientX - touchStart.current;
+    if (Math.abs(distance) > SWIPE_DISTANCE) step(distance < 0 ? 1 : -1);
+  }
+
   function onKeyDown(event) {
     const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (move) onSelect(Math.min(photos.length - 1, Math.max(0, index + move)));
+    if (move) step(move);
     else if (event.key === 'Escape') onClose();
     else return;
     event.preventDefault();
@@ -61,7 +70,11 @@ function Viewer({ photos, index, onSelect, onClose }) {
 
   return (
     <div className="photos-viewer" ref={ref} tabIndex={-1} onKeyDown={onKeyDown}>
-      <div className="photos-stage">
+      <div
+        className="photos-stage"
+        onTouchStart={(event) => { touchStart.current = event.touches.length === 1 ? event.touches[0].clientX : NaN; }}
+        onTouchEnd={onTouchEnd}
+      >
         <button type="button" aria-label="Previous photo" disabled={index === 0} onClick={() => onSelect(index - 1)}>
           <Glyph name="back" />
         </button>

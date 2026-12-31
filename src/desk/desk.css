@@ -2,7 +2,6 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--desk-background);
 }
 
 .desk-title {
@@ -18,7 +17,7 @@
   position: absolute;
   inset: 0;
   opacity: 1;
-  transition: opacity .7s;
+  transition: opacity .35s;
 }
 
 .desk-scene canvas { display: block; }
