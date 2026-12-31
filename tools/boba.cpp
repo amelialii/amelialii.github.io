@@ -364,6 +364,23 @@ static bool cross(Vec& d, Vec n, double from, double to, Random& rnd) {
   return false;
 }
 
+static const double GLARE = 0.12, CLING = 0.7;
+// Tea climbs a little where it touches the straw.
+static Vec cling(Vec p, Vec n) {
+  Vec w = p - STRAW_AT;
+  Vec away = w - STRAW_UP * dot(w, STRAW_UP);
+  double gap = max(0.0, length(away) - STRAW_OUT);
+  return unit(n + unit({away.x, 0, away.z}) * (CLING * std::exp(-gap / 0.014)));
+}
+
+// The lid's reflection ends in a curve right where the straw goes in, which makes
+// the tea look like a bowl. It is calmer over the tea and full everywhere else.
+static double glare(Vec o, Vec d) {
+  if (o.y < H + 0.03 || d.y >= 0) return 1;
+  Vec p = o + d * ((TEA - o.y) / d.y);
+  return GLARE + (1 - GLARE) * smooth(0.75, 1.25, std::hypot(p.x, p.z) / inner(TEA));
+}
+
 enum Medium { AIR, PLASTIC, DRINK };
 static const double BEND[] = {1.0, 1.575, 1.35};
 
@@ -449,7 +466,7 @@ static Light follow(Vec o, Vec d, Random& rnd) {
       if (medium != AIR && medium != DRINK) continue;
       Medium next = entering ? DRINK : AIR;
       if (next == medium) continue;
-      if (cross(d, hit.n, BEND[medium], BEND[next], rnd)) medium = next; else straight = false;
+      if (cross(d, cling(o, hit.n), BEND[medium], BEND[next], rnd)) medium = next; else straight = false;
       continue;
     }
     int next = max(0, sheets + (entering ? 1 : -1));
@@ -459,7 +476,10 @@ static Light follow(Vec o, Vec d, Random& rnd) {
     double side = hit.g.x * o.x + hit.g.z * o.z + hit.g.y * 0.3 > 0 ? WAVER : -WAVER;
     Vec n = unit(hit.n + Vec{noise(w), noise(w + Vec{5, 1, 8}), noise(w + Vec{2, 6, 3})} * side);
     if (dot(n, d) * dot(hit.g, d) <= 0) n = hit.g;
-    if (cross(d, n, BEND[medium], BEND[to], rnd)) { medium = to; sheets = next; } else { straight = false; mirrored = true; }
+    if (cross(d, n, BEND[medium], BEND[to], rnd)) { medium = to; sheets = next; } else {
+      if (straight && rings[hit.index].part == LIDS) weight = weight * glare(o, first);
+      straight = false; mirrored = true;
+    }
   }
   return result;
 }
