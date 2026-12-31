@@ -4,6 +4,7 @@
 }
 
 body {
+  background-color: #FAFAFC;
   cursor: var(--cursor-image, auto), auto;
 }
 
