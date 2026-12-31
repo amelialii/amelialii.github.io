@@ -9,7 +9,8 @@ const NO_ANSWER = "hmm, i couldn't come up with a reply just then. mind trying a
 const UNREACHABLE = "sorry, you couldn't reach me just now. i might've been asleep. give it a few seconds and try again.";
 
 const listeners = new Set();
-let chat = { messages: GREETING.map((text, id) => ({ id, from: 'milly', text })), isReplying: false };
+const newChat = () => ({ messages: GREETING.map((text, id) => ({ id, from: 'milly', text })), isReplying: false });
+let chat = newChat();
 let connection = null;
 
 const withCurrentName = (text) => text.replace(/\bMily\b/g, 'Milly');
@@ -52,6 +53,8 @@ async function send(question) {
   }
 }
 
+const startOver = () => update(newChat());
+
 export function useMilly() {
-  return { ...useSyncExternalStore(subscribe, () => chat), send };
+  return { ...useSyncExternalStore(subscribe, () => chat), send, startOver };
 }

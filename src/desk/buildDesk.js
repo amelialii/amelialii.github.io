@@ -5,6 +5,7 @@ import { ARRANGEMENT } from './arrangement.js';
 import studioUrl from './assets/studio.hdr?url';
 import { createBoba } from './boba.js';
 import { createCats } from './cats';
+import { createEarbuds } from './earbuds.js';
 import { createMacbook } from './macbook.js';
 import { createMug } from './mug.js';
 
@@ -81,7 +82,7 @@ export async function buildDesk(renderer) {
   );
   cats.paintFur(renderer, scene, camera);
   // The floor spans the whole view, so it would get in the way of painting the fur.
-  scene.add(createFloor());
+  scene.add(createFloor(), createEarbuds());
   return { scene, macbook, cats, boba };
 }
 
