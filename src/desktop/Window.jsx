@@ -36,7 +36,7 @@ function resized(frame, edge, dx, dy) {
   return next;
 }
 
-export default function Window({ app, state, isFront, actions, openApp, findDockSpot }) {
+export default function Window({ app, state, isFront, actions, findDockSpot }) {
   const ref = useRef(null);
   const { id, frame, status, isFullScreen, layer } = state;
 
@@ -105,7 +105,7 @@ export default function Window({ app, state, isFront, actions, openApp, findDock
         </button>
       </div>
       <div className="mac-window-body">
-        <Component isVisible={status === 'open'} openApp={openApp} />
+        <Component isVisible={status === 'open'} />
       </div>
       {!isFullScreen && EDGES.map((edge) => (
         <span key={edge} className={`mac-resize is-${edge}`} onPointerDown={(event) => startResize(event, edge)} />
@@ -128,6 +128,5 @@ Window.propTypes = {
   }).isRequired,
   isFront: PropTypes.bool.isRequired,
   actions: PropTypes.objectOf(PropTypes.func).isRequired,
-  openApp: PropTypes.func.isRequired,
   findDockSpot: PropTypes.func.isRequired,
 };

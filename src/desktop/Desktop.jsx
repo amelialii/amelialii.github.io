@@ -5,11 +5,13 @@ import Dock from './Dock';
 import MenuBar from './MenuBar';
 import Notification from './Notification';
 import Window from './Window';
-import { buildMenus } from './menus';
 import { paintElement } from './paintElement';
 import { useWindows } from './useWindows';
 import wallpaper from './wallpaper.webp';
 import './desktop.css';
+
+const FIRST_APP = 'contacts';
+const FIRST_APP_DELAY_MS = 350;
 
 const isTyping = (target) => target.matches?.('input, textarea');
 
@@ -37,6 +39,13 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
     actions.show(APPS.find((app) => app.id === id), windows.length);
   }, [actions, windows.length]);
 
+  const isFirstVisit = isActive && windows.length === 0;
+  useEffect(() => {
+    if (!isFirstVisit) return undefined;
+    const timer = setTimeout(() => openApp(FIRST_APP), FIRST_APP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isFirstVisit, openApp]);
+
   useEffect(() => {
     if (!isActive || !onLeave) return undefined;
     const leaveOnEscape = (event) => {
@@ -52,11 +61,7 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
   return (
     <div className={`mac ${isActive ? 'is-active' : ''}`} inert={isActive ? undefined : ''}>
       <img className="mac-wallpaper" src={wallpaper} alt="" draggable="false" />
-      <MenuBar
-        ref={menuBarRef}
-        menus={buildMenus({ front, windows: running, actions, openApp, onLeave })}
-        onClockChange={onClockChange}
-      />
+      <MenuBar ref={menuBarRef} onLeave={onLeave} onClockChange={onClockChange} />
       <main className="mac-space">
         {running.map((state) => (
           <Window
@@ -65,7 +70,6 @@ const Desktop = forwardRef(function Desktop({ isActive, onLeave, onClockChange }
             state={state}
             isFront={front?.id === state.id}
             actions={actions}
-            openApp={openApp}
             findDockSpot={findDockSpot}
           />
         ))}
