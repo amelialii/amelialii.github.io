@@ -7,17 +7,53 @@ import './photos.css';
 const files = import.meta.glob('../../assets/photos/*.{jpg,jpeg,png,webp,avif}', {
   eager: true, query: '?url', import: 'default',
 });
-const PHOTOS = Object.values(files).map((url, i) => ({ url, label: `Photo ${i + 1}` }));
+const feedUrl = 'https://cbulirouagjvmnsejmtb.supabase.co/functions/v1/swift-processor';
+const localUrls = Object.values(files);
 
-function Viewer({ index, onSelect, onClose }) {
+function usePhotos(isVisible) {
+  const [urls, setUrls] = useState(null);
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch(feedUrl, { signal: controller.signal });
+        if (!response.ok) throw new Error('Photos unavailable');
+        const data = await response.json();
+        const remote = data.filter(url => typeof url === 'string' && url.startsWith('https://'));
+        if (active) setUrls(remote.length ? remote.slice(0, 20) : localUrls);
+      } catch {
+        if (active) setUrls(previous => previous ?? localUrls);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    load();
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [isVisible]);
+
+  return {
+    loading: urls === null,
+    photos: (urls || []).map((url, i) => ({ url, label: `Photo ${i + 1}` })),
+  };
+}
+
+function Viewer({ photos, index, onSelect, onClose }) {
   const ref = useRef(null);
-  const photo = PHOTOS[index];
+  const photo = photos[index];
 
   useEffect(() => { ref.current.focus({ preventScroll: true }); }, []);
 
   function onKeyDown(event) {
     const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (move) onSelect(Math.min(PHOTOS.length - 1, Math.max(0, index + move)));
+    if (move) onSelect(Math.min(photos.length - 1, Math.max(0, index + move)));
     else if (event.key === 'Escape') onClose();
     else return;
     event.preventDefault();
@@ -33,14 +69,14 @@ function Viewer({ index, onSelect, onClose }) {
         <button
           type="button"
           aria-label="Next photo"
-          disabled={index === PHOTOS.length - 1}
+          disabled={index === photos.length - 1}
           onClick={() => onSelect(index + 1)}
         >
           <Glyph name="forward" />
         </button>
       </div>
       <div className="photos-strip">
-        {PHOTOS.map(({ url, label }, i) => (
+        {photos.map(({ url, label }, i) => (
           <button
             key={url}
             type="button"
@@ -58,14 +94,19 @@ function Viewer({ index, onSelect, onClose }) {
 }
 
 Viewer.propTypes = {
+  photos: PropTypes.arrayOf(PropTypes.object).isRequired,
   index: PropTypes.number.isRequired,
   onSelect: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };
 
-function Photos() {
-  const [selected, setSelected] = useState(null);
-  const closeViewer = () => setSelected(null);
+function Photos({ isVisible = true }) {
+  const { loading, photos } = usePhotos(isVisible);
+  const [selectedUrl, setSelectedUrl] = useState(null);
+  const selected = photos.findIndex(photo => photo.url === selectedUrl);
+  const countLabel = photos.length === 1 ? '1 photo' : `${photos.length} photos`;
+  const closeViewer = () => setSelectedUrl(null);
+  const selectPhoto = index => setSelectedUrl(photos[index].url);
 
   return (
     <div className="photos">
@@ -76,45 +117,47 @@ function Photos() {
       </aside>
       <div className="photos-main">
         <header data-drag>
-          {selected !== null && (
+          {selected >= 0 && (
             <button type="button" className="mac-back" aria-label="Back to library" onClick={closeViewer}>
               <Glyph name="back" />
             </button>
           )}
           <div>
             <h1>Library</h1>
-            {PHOTOS.length > 0 && (
-              <p>{selected === null ? `${PHOTOS.length} photos` : `${selected + 1} of ${PHOTOS.length}`}</p>
+            {photos.length > 0 && (
+              <p>{selected < 0 ? countLabel : `${selected + 1} of ${photos.length}`}</p>
             )}
           </div>
-          {PHOTOS.length > 0 && (
+          {photos.length > 0 && (
             <a className="photos-more" href={VSCO_GALLERY} target="_blank" rel="noreferrer">See more on VSCO</a>
           )}
         </header>
-        {PHOTOS.length === 0 && (
+        {photos.length === 0 && (
           <div className="photos-empty">
             <Glyph name="photos" />
-            <h2>My photos are on VSCO</h2>
+            <h2>{loading ? 'Loading photos…' : 'My photos are on VSCO'}</h2>
             <a href={VSCO_GALLERY} target="_blank" rel="noreferrer">Open my gallery</a>
           </div>
         )}
-        {PHOTOS.length > 0 && selected === null && (
+        {photos.length > 0 && selected < 0 && (
           <div className="photos-scroll">
             <div className="photos-grid">
-              {PHOTOS.map(({ url, label }, i) => (
-                <button key={url} type="button" aria-label={`Open ${label}`} onClick={() => setSelected(i)}>
+              {photos.map(({ url, label }, i) => (
+                <button key={url} type="button" aria-label={`Open ${label}`} onClick={() => selectPhoto(i)}>
                   <img src={url} alt="" loading="lazy" draggable="false" />
                 </button>
               ))}
             </div>
           </div>
         )}
-        {selected !== null && (
-          <Viewer index={selected} onSelect={setSelected} onClose={closeViewer} />
+        {selected >= 0 && (
+          <Viewer photos={photos} index={selected} onSelect={selectPhoto} onClose={closeViewer} />
         )}
       </div>
     </div>
   );
 }
+
+Photos.propTypes = { isVisible: PropTypes.bool };
 
 export default memo(Photos);
