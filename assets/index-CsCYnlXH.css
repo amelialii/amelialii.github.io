@@ -1,0 +1,1 @@
+:root{--desk-background: #f6f4ef}body{margin:0;background:var(--desk-background)}.desk-poster{position:fixed;top:50%;left:50%;width:auto;height:min(100vh,100vw / 1.38);transform:translate(-50%,-50%)}
