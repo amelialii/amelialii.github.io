@@ -1,4 +1,5 @@
-import CatLink from '../cats/CatLink';
+import Bubble from '../bubbles/Bubble';
+import { BOBA, CATS } from '../bubbles/words';
 import { LINKS } from '../links';
 import deskPicture from './desk.webp';
 import './phone.css';
@@ -17,7 +18,8 @@ export default function PhonePage() {
           height="940"
           alt="A desk with a silver laptop, two cats cuddled up, a coconut jelly milk tea and a latte in a white mug"
         />
-        <CatLink className="phone-cats" />
+        <Bubble className="phone-cats" {...CATS} />
+        <Bubble className="phone-boba" {...BOBA} />
       </div>
       <footer>
         <p className="phone-note is-touch">Open this page on a computer to click into the laptop.</p>

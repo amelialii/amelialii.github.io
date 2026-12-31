@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import CatLink from '../cats/CatLink';
+import Bubble from '../bubbles/Bubble';
+import { BOBA, CATS } from '../bubbles/words';
 import Desktop from '../desktop/Desktop';
 import { createDeskView } from './deskView.js';
 import './desk.css';
@@ -12,6 +13,7 @@ export default function DeskPage({ onOpenChange }) {
   const desktopRef = useRef(null);
   const viewRef = useRef(null);
   const catsRef = useRef(null);
+  const bobaRef = useRef(null);
   const [stage, setStage] = useState('loading');
 
   const paintScreen = useCallback(async () => {
@@ -19,9 +21,11 @@ export default function DeskPage({ onOpenChange }) {
     if (pictures) viewRef.current?.paintScreen(pictures);
   }, []);
 
-  const followCats = useCallback((box) => {
-    if (!catsRef.current) return;
-    Object.entries(box).forEach(([side, pixels]) => { catsRef.current.style[side] = `${pixels}px`; });
+  const followDesk = useCallback((boxes) => {
+    for (const [spot, box] of [[catsRef.current, boxes.cats], [bobaRef.current, boxes.boba]]) {
+      if (!spot) continue;
+      Object.entries(box).forEach(([side, pixels]) => { spot.style[side] = `${pixels}px`; });
+    }
   }, []);
 
   const openLaptop = useCallback(() => {
@@ -47,7 +51,7 @@ export default function DeskPage({ onOpenChange }) {
         setStage('desk');
         onOpenChange(false);
       },
-      onCatsMove: followCats,
+      onDeskMove: followDesk,
       onContextLost: showDesktopOnly,
     }).then(async (view) => {
       if (loading.signal.aborted) {
@@ -67,7 +71,7 @@ export default function DeskPage({ onOpenChange }) {
       viewRef.current?.dispose();
       viewRef.current = null;
     };
-  }, [paintScreen, openLaptop, followCats, showDesktopOnly, onOpenChange]);
+  }, [paintScreen, openLaptop, followDesk, showDesktopOnly, onOpenChange]);
 
   useEffect(() => {
     window.addEventListener('resize', paintScreen);
@@ -85,7 +89,8 @@ export default function DeskPage({ onOpenChange }) {
     <div className={`desk is-${stage}`} style={{ '--desktop-fade': `${FADE_MS}ms` }}>
       <h1 className="desk-title">Amelia Li</h1>
       <div className="desk-scene" ref={containerRef} aria-hidden="true" />
-      <CatLink ref={catsRef} className="desk-cats" />
+      <Bubble ref={catsRef} className="desk-bubble" {...CATS} />
+      <Bubble ref={bobaRef} className="desk-bubble" {...BOBA} />
       <button type="button" className="desk-open" disabled={stage !== 'desk'} onClick={openLaptop}>
         Open the laptop
       </button>

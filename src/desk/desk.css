@@ -44,9 +44,9 @@
 
 .desk .mac { transition: opacity var(--desktop-fade); }
 
-.desk-cats { visibility: hidden; }
+.desk-bubble { visibility: hidden; }
 
-.desk.is-desk .desk-cats { visibility: visible; }
+.desk.is-desk .desk-bubble { visibility: visible; }
 
 @media (prefers-reduced-motion: reduce) {
   .desk-scene,

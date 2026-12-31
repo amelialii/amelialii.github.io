@@ -16,5 +16,14 @@ export function createBoba(map, eye) {
     straw,
     contactShadow(0.6, 0.6, 0.3, 0.45),
   );
-  return group;
+
+  // Points over the cup and straw, for the clickable area.
+  const outline = [cup, straw].flatMap((shape) => {
+    shape.updateMatrix();
+    const { position } = shape.geometry.attributes;
+    return Array.from({ length: position.count }, (_, i) => (
+      new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(shape.matrix)
+    ));
+  });
+  return { group, outline };
 }

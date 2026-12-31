@@ -36,7 +36,7 @@ function createQualityControl(renderer) {
 }
 
 export async function createDeskView(container, {
-  signal, onLaptopClick, onOpened, onClosed, onCatsMove, onContextLost,
+  signal, onLaptopClick, onOpened, onClosed, onDeskMove, onContextLost,
 }) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = createRenderer();
@@ -51,7 +51,7 @@ export async function createDeskView(container, {
     renderer.dispose();
     throw error;
   }
-  const { scene, macbook, cats } = desk;
+  const { scene, macbook, cats, boba } = desk;
   const { screen } = macbook;
   const viewport = { width: 1, height: 1 };
   const pointer = { x: 0, y: 0 };
@@ -92,19 +92,19 @@ export async function createDeskView(container, {
     camera.updateMatrixWorld();
   }
 
-  function outlineCats() {
+  function boxAround({ group, outline: points }) {
     const outline = new THREE.Box2();
     const corner = new THREE.Vector3();
-    for (const point of cats.outline) {
-      corner.copy(point).applyMatrix4(cats.group.matrixWorld).project(camera);
+    for (const point of points) {
+      corner.copy(point).applyMatrix4(group.matrixWorld).project(camera);
       outline.expandByPoint(corner);
     }
-    onCatsMove({
+    return {
       left: ((outline.min.x + 1) / 2) * viewport.width,
       top: ((1 - outline.max.y) / 2) * viewport.height,
       width: ((outline.max.x - outline.min.x) / 2) * viewport.width,
       height: ((outline.max.y - outline.min.y) / 2) * viewport.height,
-    });
+    };
   }
 
   function advanceZoom(now) {
@@ -130,7 +130,7 @@ export async function createDeskView(container, {
     screen.arrange(viewport, camera, progress);
     renderer.shadowMap.autoUpdate = frameCount % SHADOW_EVERY === 0;
     renderer.render(scene, camera);
-    if (zoom.value === 0) outlineCats();
+    if (zoom.value === 0) onDeskMove({ cats: boxAround(cats), boba: boxAround(boba) });
     frameCount++;
     needsFrame = false;
   }

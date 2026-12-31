@@ -51,11 +51,11 @@ export function createRenderer() {
 
 export async function buildDesk(renderer) {
   const pictures = new THREE.TextureLoader();
-  const { laptop, boba, mug, camera } = ARRANGEMENT;
+  const { laptop, mug, camera } = ARRANGEMENT;
   const [studio, wallpaper, bobaPicture, mugPicture] = await Promise.all([
     new RGBELoader().loadAsync(studioUrl),
     pictures.loadAsync(wallpaperUrl),
-    pictures.loadAsync(boba.picture),
+    pictures.loadAsync(ARRANGEMENT.boba.picture),
     pictures.loadAsync(mug.picture),
   ]);
   wallpaper.colorSpace = THREE.SRGBColorSpace;
@@ -71,17 +71,18 @@ export async function buildDesk(renderer) {
   const eyeFrom = ({ x, z }) => new THREE.Vector3(...camera.from).sub(new THREE.Vector3(x, 0, z));
   const macbook = createMacbook(wallpaper);
   const cats = createCats();
+  const boba = createBoba(bobaPicture, eyeFrom(ARRANGEMENT.boba));
   scene.add(
     createSun(),
     place(macbook.group, laptop),
     place(createMug(mugPicture, eyeFrom(mug), mug.handleTurn), mug),
-    place(createBoba(bobaPicture, eyeFrom(boba)), boba),
+    place(boba.group, ARRANGEMENT.boba),
     place(cats.group, ARRANGEMENT.cats),
   );
   cats.paintFur(renderer, scene, camera);
   // The floor spans the whole view, so it would get in the way of painting the fur.
   scene.add(createFloor());
-  return { scene, macbook, cats };
+  return { scene, macbook, cats, boba };
 }
 
 export function disposeDesk(scene) {

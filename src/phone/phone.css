@@ -48,8 +48,12 @@
   height: 32%;
 }
 
-/* The cats sit near the edge, so their link needs a push to stay on a narrow screen. */
-.phone-cats .cat-link-bubble { left: max(50%, 72px); }
+.phone-boba {
+  top: 34%;
+  left: 78%;
+  width: 16%;
+  height: 31%;
+}
 
 .phone footer {
   display: grid;
