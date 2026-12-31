@@ -1,4 +1,4 @@
-import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import PhonePage from './phone/PhonePage';
 import './home.css';
 
@@ -13,10 +13,11 @@ function subscribe(onChange) {
 
 export default function HomePage() {
   const hasRoomForDesk = useSyncExternalStore(subscribe, () => roomForDesk.matches);
-  if (!hasRoomForDesk) return <PhonePage />;
+  const [isLaptopOpen, setIsLaptopOpen] = useState(false);
+  if (!hasRoomForDesk && !isLaptopOpen) return <PhonePage />;
   return (
     <Suspense fallback={null}>
-      <DeskPage />
+      <DeskPage onOpenChange={setIsLaptopOpen} />
     </Suspense>
   );
 }

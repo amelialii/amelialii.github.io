@@ -20,7 +20,8 @@ export default function PhonePage() {
         <CatLink className="phone-cats" />
       </div>
       <footer>
-        <p className="phone-note">Open this page on a computer to click into the laptop.</p>
+        <p className="phone-note is-touch">Open this page on a computer to click into the laptop.</p>
+        <p className="phone-note is-mouse">Make this window bigger to click into the laptop.</p>
         <nav aria-label="Links">
           {LINKS.map(({ label, href }) => <a key={label} href={href}>{label}</a>)}
         </nav>

@@ -5,6 +5,7 @@ const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 300;
 const MENU_BAR_HEIGHT = 33;
+const movable = window.matchMedia('(min-width: 800px)');
 
 const isHandle = (target) => target.closest('[data-drag]') && !target.closest('button, input, select, a');
 
@@ -46,7 +47,7 @@ export default function Window({ app, state, isFront, actions, findDockSpot }) {
   }
 
   function startDrag(event) {
-    if (event.button !== 0 || !isHandle(event.target) || isFullScreen) return;
+    if (event.button !== 0 || !isHandle(event.target) || isFullScreen || !movable.matches) return;
     const start = measure();
     followPointer(event, (dx, dy) => {
       actions.reframe(id, { ...start, x: start.x + dx, y: Math.max(MENU_BAR_HEIGHT, start.y + dy) });

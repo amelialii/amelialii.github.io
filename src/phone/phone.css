@@ -63,6 +63,13 @@
   font-size: 15px;
 }
 
+.phone-note.is-mouse { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-note.is-touch { display: none; }
+  .phone-note.is-mouse { display: block; }
+}
+
 .phone nav {
   display: grid;
   grid-template-columns: repeat(4, auto);

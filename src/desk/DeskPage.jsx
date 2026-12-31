@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import CatLink from '../cats/CatLink';
 import Desktop from '../desktop/Desktop';
 import { createDeskView } from './deskView.js';
@@ -6,7 +7,7 @@ import './desk.css';
 
 const FADE_MS = 300;
 
-export default function DeskPage() {
+export default function DeskPage({ onOpenChange }) {
   const containerRef = useRef(null);
   const desktopRef = useRef(null);
   const viewRef = useRef(null);
@@ -25,14 +26,16 @@ export default function DeskPage() {
 
   const openLaptop = useCallback(() => {
     setStage('zooming');
+    onOpenChange(true);
     viewRef.current.open();
-  }, []);
+  }, [onOpenChange]);
 
   const showDesktopOnly = useCallback(() => {
     viewRef.current?.dispose();
     viewRef.current = null;
     setStage('desktop-only');
-  }, []);
+    onOpenChange(true);
+  }, [onOpenChange]);
 
   useEffect(() => {
     const loading = new AbortController();
@@ -40,7 +43,10 @@ export default function DeskPage() {
       signal: loading.signal,
       onLaptopClick: openLaptop,
       onOpened: () => setStage('desktop'),
-      onClosed: () => setStage('desk'),
+      onClosed: () => {
+        setStage('desk');
+        onOpenChange(false);
+      },
       onCatsMove: followCats,
       onContextLost: showDesktopOnly,
     }).then(async (view) => {
@@ -61,7 +67,7 @@ export default function DeskPage() {
       viewRef.current?.dispose();
       viewRef.current = null;
     };
-  }, [paintScreen, openLaptop, followCats, showDesktopOnly]);
+  }, [paintScreen, openLaptop, followCats, showDesktopOnly, onOpenChange]);
 
   useEffect(() => {
     window.addEventListener('resize', paintScreen);
@@ -92,3 +98,5 @@ export default function DeskPage() {
     </div>
   );
 }
+
+DeskPage.propTypes = { onOpenChange: PropTypes.func.isRequired };

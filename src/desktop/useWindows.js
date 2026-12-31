@@ -1,5 +1,7 @@
 import { useMemo, useReducer } from 'react';
 
+const SMALLEST_DESK_WIDTH = 800;
+
 const highestLayer = (windows) => Math.max(0, ...windows.map((item) => item.layer));
 
 function reducer(windows, action) {
@@ -26,11 +28,12 @@ function reducer(windows, action) {
 }
 
 function startingFrame({ width, height }, openCount) {
+  const roomWidth = Math.max(SMALLEST_DESK_WIDTH, window.innerWidth);
   const nudge = openCount * 28;
-  const fittedWidth = Math.min(width, window.innerWidth - 80);
+  const fittedWidth = Math.min(width, roomWidth - 80);
   const fittedHeight = Math.min(height, window.innerHeight - 170);
   return {
-    x: Math.round((window.innerWidth - fittedWidth) / 2) + nudge,
+    x: Math.round((roomWidth - fittedWidth) / 2) + nudge,
     y: Math.round((window.innerHeight - fittedHeight - 60) / 2) + nudge,
     width: fittedWidth,
     height: fittedHeight,
