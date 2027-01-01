@@ -8,7 +8,7 @@ import controlsIcon from './icons/status-controls.svg';
 import wifiIcon from './icons/status-wifi.svg';
 
 const STATUS_ICONS = [batteryIcon, wifiIcon, controlsIcon];
-const BAR_LINKS = ['Email', 'GitHub', 'X'].map((name) => LINKS.find((link) => link.label === name));
+const BAR_LINKS = ['Email', 'LinkedIn', 'GitHub', 'X'].map((name) => LINKS.find((link) => link.label === name));
 
 function formatClock(now) {
   const date = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
